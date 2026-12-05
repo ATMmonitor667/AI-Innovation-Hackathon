@@ -46,6 +46,7 @@ npm run dev                  # http://localhost:3000
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests (`tests/unit`) |
 | `npm run eval:report` | Student-bot sessions, plain-chatbot comparison and every fixture; writes `docs/evidence.md` |
+| `npm run release:check` | Settings, key scan, then typecheck, lint, test and build (see `docs/release.md`) |
 | `npm run eval:classifier` | Turn-classifier accuracy on 30 labelled messages (needs the dev server and a key) |
 
 ## Project map
@@ -62,7 +63,8 @@ src/app/                       Pages and API routes
   api/voice/token, api/ink/token            Short-lived credentials
   api/transcribe               Student speech -> text (the tutor never hears the mic)
   api/tutor, api/classify      Chat tutor reply; intent of each student turn
-  dev/session, dev/voice, dev/tutor   Dev-only checks: event log, voice spike, tutor (chat, voice, Practice flow)
+  dev/session, dev/voice, dev/tutor, dev/code-tutor   Dev-only checks: event log, voice spike,
+                               tutor (chat, voice, Practice flow, languages), heapsort code tutor
 src/components/                map, lesson, pad, editor, tutor, test, dashboard
 src/lib/contracts/             Zod schemas: course, skills, lines, verdicts, events
 src/lib/tutor/                 Response Gate, tutor context, classifier, observer,

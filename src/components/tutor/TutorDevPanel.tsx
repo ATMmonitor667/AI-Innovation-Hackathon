@@ -128,6 +128,7 @@ export function TutorDevPanel() {
         events={events}
         problem={script.problem}
         grounding={GROUNDING}
+        showLanguages
         onPracticeAction={(action) => {
           if (action === "next-problem") setIndex((i) => i + 1);
         }}

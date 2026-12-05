@@ -476,8 +476,8 @@ Merge the lanes that provide something before the lanes that use it.
 | P5.2 | Pritom | Spanish and French: translate hints and screen text; native speakers review; math notation untouched | P3.1 | Native speakers approve 5 hints in each language | In progress |
 | M5.1 | Megabean | Code sandbox and editor: Pyodide in a web worker with a hard time limit; editor ported from Master Leeter; Run tests panel with plain-language failures | Wave 4 go | An infinite loop is stopped without freezing the tab | In review |
 | M5.2 | Megabean | Heap tracer: a traced run drives the heap animation for the lesson and for "your heap vs. the correct heap" | M5.1, M3.1 | A planted child-index bug shows the first step where the heaps differ | In review |
-| R5.1 | Rahat | Language switching: language instruction, reconnect with a summary if the reply comes back in the wrong language, captions in each language | R3.1; interface: translated hints from P5.2 | English → Spanish → French → English mid-problem with no lost work | Not started |
-| R5.2 | Rahat | Voice hardening: token rate limits, session time caps, reconnect, a test over a phone hotspot to mimic venue wifi | R3.1 | A 10-minute session on a hotspot with no crash | Not started |
+| R5.1 | Rahat | Language switching: language instruction, reconnect with a summary if the reply comes back in the wrong language, captions in each language | R3.1; interface: translated hints from P5.2 | English → Spanish → French → English mid-problem with no lost work | In progress |
+| R5.2 | Rahat | Voice hardening: token rate limits, session time caps, reconnect, a test over a phone hotspot to mimic venue wifi | R3.1 | A 10-minute session on a hotspot with no crash | In progress |
 | F5.1 | Firdosi | Algorithms course pages: course map from the sample syllabus and heapsort topic pages | F2.1 | Map shows heapsort as the only built topic | In review |
 | F5.2 | Firdosi | Warm-up and teach-back: a 2-question prerequisite check before integration by parts; a one-sentence teach-back before the Test | F4.1 | Both appear and both can be skipped | In review |
 
@@ -547,8 +547,8 @@ Merge the lanes that provide something before the lanes that use it.
 
 | ID | Owner | Ticket | Depends on | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| R6.1 | Rahat | Code tutor: typing counts as busy; a failing test's reason code goes to the gate; heapsort hints | R4.1, P5.1, M5.1, M5.2 | The tutor asks about the missing right child after a failing test. If not passing by the freeze, the flag stays off | Not started |
-| R6.2 | Rahat | Release: freeze, final merge, tag `v1.0`, deploy, full run on the demo laptop and tablet in a fresh browser | All other Wave 6 code | The demo script passes twice on the deployed site | Not started |
+| R6.1 | Rahat | Code tutor: typing counts as busy; a failing test's reason code goes to the gate; heapsort hints | R4.1, P5.1, M5.1, M5.2 | The tutor asks about the missing right child after a failing test. If not passing by the freeze, the flag stays off | In progress |
+| R6.2 | Rahat | Release: freeze, final merge, tag `v1.0`, deploy, full run on the demo laptop and tablet in a fresh browser | All other Wave 6 code | The demo script passes twice on the deployed site | In progress |
 | P6.1 | Pritom | Evidence and README: evaluation results, reused components disclosed, limits, setup steps | P4.2, P5.1 | README reviewed by one teammate | In progress |
 | M6.1 | Megabean | Demo setup and backup recording: devices ready; a clearly labelled recording of an earlier successful run | R6.2 (can rehearse on the `wave-4` tag first) | Recording plays with captions; devices charged and tested on the venue network | Not started |
 | F6.1 | Firdosi | Pitch and submission: deck updated to match what actually works; 3 rehearsals of the demo script; submission checklist | Wave 5 merge | Final links open in a fresh browser with the organizers' permissions | Not started |

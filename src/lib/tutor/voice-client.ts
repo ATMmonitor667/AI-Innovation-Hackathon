@@ -28,7 +28,8 @@ export interface VoiceClient {
   stopAudio(): void;
   disconnect(): void;
   onStatus(cb: (s: MicStatus) => void): void;
-  onTranscript(cb: (who: "student" | "tutor", text: string, final: boolean) => void): void;
+  /** `languageCode` is the language the Live API heard in the tutor's speech, when it reports one. */
+  onTranscript(cb: (who: "student" | "tutor", text: string, final: boolean, languageCode?: string) => void): void;
   /** The student started or stopped talking (for the gate's studentSpeaking). */
   onSpeechActivity(cb: (speaking: boolean) => void): void;
   /** Tutor audio started or finished playing; `cleared` is true when stopAudio() cut it off. */
@@ -45,7 +46,7 @@ interface TokenResponse {
 
 export function createVoiceClient(): VoiceClient {
   let statusCb: (s: MicStatus) => void = () => {};
-  let transcriptCb: (who: "student" | "tutor", text: string, final: boolean) => void = () => {};
+  let transcriptCb: (who: "student" | "tutor", text: string, final: boolean, languageCode?: string) => void = () => {};
   let speechCb: (speaking: boolean) => void = () => {};
   let tutorAudioCb: (playing: boolean, cleared: boolean) => void = () => {};
   let errorCb: (message: string) => void = () => {};
@@ -58,6 +59,7 @@ export function createVoiceClient(): VoiceClient {
   let micStream: MediaStream | null = null;
   let language: LanguageId = "en";
   let tutorCaption = "";
+  let tutorCaptionLanguage: string | undefined;
   let micOn = false;
   let closedByUs = false;
   /** After stopAudio(), the rest of the current turn's audio is dropped as it arrives. */
@@ -67,6 +69,8 @@ export function createVoiceClient(): VoiceClient {
   const idleStatus = (): MicStatus => (micOn ? "listening" : "text-mode");
 
   function handleMessage(msg: LiveServerMessage) {
+    // The server warns before closing (e.g. the session cap); the close then triggers one reconnect.
+    if (msg.goAway) errorCb(`Voice session ending soon (${msg.goAway.timeLeft ?? "shortly"}).`);
     const content = msg.serverContent;
     if (!content) return;
 
@@ -79,14 +83,16 @@ export function createVoiceClient(): VoiceClient {
 
     if (content.outputTranscription?.text) {
       tutorCaption += content.outputTranscription.text;
+      tutorCaptionLanguage = content.outputTranscription.languageCode ?? tutorCaptionLanguage;
       transcriptCb("tutor", tutorCaption, false);
     }
 
     if (content.interrupted) player?.port.postMessage({ type: "clear" });
 
     if (content.turnComplete) {
-      if (tutorCaption) transcriptCb("tutor", tutorCaption.trim(), true);
+      if (tutorCaption) transcriptCb("tutor", tutorCaption.trim(), true, tutorCaptionLanguage);
       tutorCaption = "";
+      tutorCaptionLanguage = undefined;
       muteRestOfTurn = false;
     }
   }
@@ -141,9 +147,11 @@ export function createVoiceClient(): VoiceClient {
     try {
       const res = await fetch(`/api/transcribe?language=${language}`, {
         method: "POST",
+        signal: AbortSignal.timeout(15_000),
         headers: { "content-type": "audio/wav" },
         body: new Blob([wav.buffer as ArrayBuffer], { type: "audio/wav" }),
       });
+      if (res.status === 429) throw new Error("too many requests, wait a moment");
       if (!res.ok) throw new Error(`transcribe ${res.status}`);
       const { text } = (await res.json()) as { text: string };
       if (text) transcriptCb("student", text, true);
@@ -177,6 +185,7 @@ export function createVoiceClient(): VoiceClient {
 
         const res = await fetch("/api/voice/token", {
           method: "POST",
+          signal: AbortSignal.timeout(8_000),
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ language: lang }),
         });

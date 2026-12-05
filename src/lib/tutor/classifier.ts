@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { LanguageId } from "@/lib/i18n/languages";
 import { INTENTS, type Intent } from "./gate";
 
 /**
@@ -80,4 +81,15 @@ export function fallbackClassify(text: string): Classification {
   }
   if (QUESTION.test(t)) return { intent: "question_to_tutor", confidence: 0.65, turnEnded: true, source: "fallback" };
   return { intent: "thinking_aloud", confidence: 0.5, turnEnded: true, source: "fallback" };
+}
+
+const LANGUAGE_WORDS: [LanguageId, RegExp][] = [
+  ["es", /(spanish|español|espanol|castellano)/i],
+  ["fr", /(french|français|francais)/i],
+  ["en", /(english|inglés|ingles|anglais)/i],
+];
+
+/** Which language a "language_change" message asks for, if it names one (R5.1). */
+export function requestedLanguage(text: string): LanguageId | undefined {
+  return LANGUAGE_WORDS.find(([, pattern]) => pattern.test(text))?.[0];
 }
