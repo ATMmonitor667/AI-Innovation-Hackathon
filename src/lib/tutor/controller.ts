@@ -1,10 +1,11 @@
 import { VerdictStatus, type Mode, type SessionEvent, type Verdict } from "@/lib/contracts";
 import type { LanguageId } from "@/lib/i18n/languages";
 import type { SessionBus } from "@/lib/session/bus";
-import type { Classification } from "./classifier";
+import { requestedLanguage, type Classification } from "./classifier";
+import { CODE_LINE_ID, describeFailingTest, verdictFromTestRun, type TestOutcomeLike } from "./code-tutor";
 import { buildReconnectSummary, buildTutorTurn, type GroundingSentence } from "./context";
 import { decide, STALL_SECONDS, type GateDecision, type GateState, type SpeakPurpose, type Trigger } from "./gate";
-import { SHOW_CORRECTED_STEP, vettedHint } from "./hints";
+import { isShowMarker, vettedHint } from "./hints";
 import { leaksAnswer } from "./leak-check";
 
 /**
@@ -42,7 +43,10 @@ export interface VoiceOutput {
 export interface TutorControllerOptions {
   bus: SessionBus;
   problem: TutorProblem;
+  /** Starting language; language_changed events change it afterwards (R5.1). */
   language: () => LanguageId;
+  /** Calculus (handwriting pad) or algorithms (code editor, R6.1). */
+  subject?: "calculus" | "algorithms";
   classify: (text: string) => Promise<Classification>;
   /** Sends a built tutor turn to the chat model and returns its reply. */
   reply: (turn: string) => Promise<string>;
@@ -53,6 +57,9 @@ export interface TutorControllerOptions {
   problemsToComplete?: number;
   now?: () => number;
 }
+
+/** How long after the last keystroke the student still counts as busy typing code. */
+export const TYPING_BUSY_MS = 2000;
 
 interface LineInfo {
   row: number;
@@ -105,6 +112,11 @@ const HINT_PURPOSES: SpeakPurpose[] = ["question_about_line", "next_hint"];
 export function createTutorController(opts: TutorControllerOptions): TutorController {
   const { bus } = opts;
   const now = opts.now ?? Date.now;
+  const subject = opts.subject ?? "calculus";
+  let language: LanguageId = opts.language();
+  let penDown = false;
+  let typingUntil = 0;
+  let testRuns = 0;
   const problemsToComplete = opts.problemsToComplete ?? 2;
   const state: GateState = {
     mode: opts.mode ?? "practice",
@@ -139,6 +151,8 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
   }
 
   function run(trigger: Trigger, studentSaid?: string): GateDecision {
+    // Pen on the pad, or typing in the code editor in the last 2 seconds (R6.1).
+    state.studentBusy = penDown || now() < typingUntil;
     const decision = decide(state, trigger);
     bus.emit("gate_decision", { trigger: trigger.kind, ...decision });
     act(decision, studentSaid);
@@ -158,8 +172,13 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
       case "speak":
         speak(decision, studentSaid);
         return;
+      case "switch_language": {
+        const to = studentSaid ? requestedLanguage(studentSaid) : undefined;
+        if (to && to !== language) bus.emit("language_changed", { from: language, to, source: "spoken" });
+        return;
+      }
       default:
-        // stay_silent, label_only, confirm_reading (the pad asks), switch_language (R5.1).
+        // stay_silent, label_only, confirm_reading (the pad asks).
         return;
     }
   }
@@ -172,7 +191,6 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     }
     if (decision.purpose === "offer_help") state.stallOfferedThisProblem = true;
 
-    const language = opts.language();
     const hint = HINT_PURPOSES.includes(decision.purpose) || decision.purpose === "answer_question"
       ? vettedHint(lastReasonCode, decision.hintLevel, language)
       : undefined;
@@ -180,14 +198,16 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     const targetLine = targetId ? lines.get(targetId) : undefined;
     const verdict = lastVerdict && lastVerdict.lineId === targetId ? lastVerdict : undefined;
 
-    if (hint === SHOW_CORRECTED_STEP) {
-      bus.emit("hint_shown", { lineId: targetId, level: decision.hintLevel, reasonCode: lastReasonCode, show: "corrected_step" });
+    if (isShowMarker(hint)) {
+      const show = targetId === CODE_LINE_ID ? "heap_diff" : "corrected_step";
+      bus.emit("hint_shown", { lineId: targetId, level: decision.hintLevel, reasonCode: lastReasonCode, show });
     }
 
     const turn = buildTutorTurn({
       problemLatex: problem.latex,
       confirmedLines: confirmedLines(),
       target: targetLine && verdict ? { line: targetLine, verdict } : undefined,
+      targetLabel: targetId === CODE_LINE_ID ? "the failing test" : undefined,
       vettedHint: hint,
       studentSaid,
       grounding: decision.purpose === "answer_question" ? opts.grounding?.() : undefined,
@@ -204,7 +224,7 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     const job = opts
       .reply(turn)
       .then((text) => ({ text, fallback: false }))
-      .catch(() => ({ text: fallbackReply(decision.purpose, targetLine?.row), fallback: true }))
+      .catch(() => ({ text: fallbackReply(decision.purpose, targetLine?.row, subject), fallback: true }))
       .then(({ text, fallback }) => publishSpoken(text, meta, "chat", fallback));
     pending.push(job);
   }
@@ -277,17 +297,44 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     switch (event.type) {
       case "pen_down":
         activity(event.at);
-        state.studentBusy = true;
+        penDown = true;
         run({ kind: "activity" });
         return;
       case "pen_up":
         activity(event.at);
-        state.studentBusy = false;
+        penDown = false;
+        state.studentBusy = now() < typingUntil;
         return;
       case "typing":
         activity(event.at);
+        typingUntil = event.at + TYPING_BUSY_MS;
         run({ kind: "activity" });
         return;
+      case "tests_run": {
+        // R6.1: the first failing test becomes a verdict, so the same gate and hint ladder apply.
+        activity(event.at);
+        const outcomes = Array.isArray(p.outcomes) ? (p.outcomes as TestOutcomeLike[]) : [];
+        testRuns++;
+        const verdict = verdictFromTestRun(outcomes, testRuns);
+        if (!verdict) return;
+        // The code problem has one "line": the program. Its text in the tutor turn is the
+        // failing test's description, never the student's code.
+        const prev = lines.get(CODE_LINE_ID);
+        lines.set(CODE_LINE_ID, {
+          row: 1,
+          latex: verdict.status === "verified" ? "all tests pass" : describeFailingTest(verdict.failingTest, verdict.message),
+          revision: testRuns,
+          confirmed: true,
+          wasFlagged: prev?.wasFlagged ?? false,
+        });
+        bus.emit("verdict", verdict);
+        return;
+      }
+      case "language_changed": {
+        const to = str(p.to);
+        if (to === "en" || to === "es" || to === "fr") language = to;
+        return;
+      }
       case "speech_started":
         activity(event.at);
         state.studentSpeaking = true;
@@ -371,6 +418,7 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     },
 
     tick() {
+      state.studentBusy = penDown || now() < typingUntil;
       const seconds = (now() - lastActivityAt) / 1000;
       // Only ask the gate when an offer is possible, so the log isn't flooded with "stay silent".
       if (seconds < STALL_SECONDS || state.stallOfferedThisProblem || !hasOpenLine()) return;
@@ -413,11 +461,11 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
 }
 
 /** Used when the tutor model can't be reached: plain, safe, and never a hint beyond pointing at the line. */
-export function fallbackReply(purpose: string, row?: number): string {
-  const line = row ? `line ${row}` : "your last line";
+export function fallbackReply(purpose: string, row?: number, subject: "calculus" | "algorithms" = "calculus"): string {
+  const line = subject === "algorithms" ? "the failing test" : row ? `line ${row}` : "your last line";
   switch (purpose) {
     case "opening":
-      return "Which part will you call u?";
+      return subject === "algorithms" ? "Where will you start: building the heap, or the extract loop?" : "Which part will you call u?";
     case "question_about_line":
     case "next_hint":
       return `Take another look at ${line}. What would you check first?`;
