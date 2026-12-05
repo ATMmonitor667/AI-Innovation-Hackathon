@@ -1,0 +1,113 @@
+COURSE CRAM - WHAT STILL NEEDS TO BE DONE
+As of Saturday, December 5, 2026, 11:15 AM. main is at a5705b2 (PR #6 merged).
+
+Where things stand: most Wave 1-5 code is merged into main and passes its
+checks (234 unit tests, typecheck, lint, production build). Upload was tested
+with the sample packet: 3 PDFs read and a 10-topic course map built.
+Nothing on the ticket board is marked done yet. The live team plan doc still
+shows "Not started" on every ticket, so the statuses need updating.
+
+------------------------------------------------------------------------
+1. MUST DO BEFORE THE DEMO
+------------------------------------------------------------------------
+
+[ ] R6.2  Rahat - Release
+          Run "npm run release:check" on a clean clone, tag v1.0, deploy
+          (e.g. Vercel) with the keys set on the host, never in the repo.
+          Check the Gemini API quota for the judging window.
+          Done when: the demo script passes twice on the deployed site.
+
+[ ] M6.1  Megabean - Demo setup and backup recording
+          Laptop and tablet ready, charged, tested on the venue network.
+          Record a clearly labelled backup video of a successful run.
+          Done when: the recording plays with captions.
+
+[ ] F6.1  Firdosi - Pitch and submission
+          Update the deck to match what actually works, rehearse the demo
+          script 3 times, finish the submission checklist.
+          Done when: final links open in a fresh browser with the
+          organizers' permissions.
+
+[ ] F1.2  Firdosi - Timeout on the course-map AI call
+          src/lib/ingest/model.ts calls Gemini with no timeout. If Gemini is
+          slow or unreachable, "Building your course map..." spins forever
+          instead of falling back to the syllabus outline. Add a timeout
+          (e.g. 30 s) so the fallback kicks in.
+
+[ ] F1.2  Firdosi - Test the AI path of upload once, with the real key
+          Only the no-key fallback has been tested. Upload the sample
+          syllabus with GEMINI_API_KEY set and check the map and citations.
+          Also confirm a textbook link (OpenStax) comes back "Read".
+
+[ ] ALL   Update the Status dropdowns in the team plan doc to match the code.
+
+------------------------------------------------------------------------
+2. UNFINISHED CODE
+------------------------------------------------------------------------
+
+[ ] M5.2  Megabean - Heapsort animation on the Watch page
+          The page still shows "TODO(M5.2): the heap animation from a traced
+          run of a correct heapsort." The tracer exists; it isn't shown.
+
+[ ] R6.1  Rahat - Connect the NEXT_PUBLIC_FEATURE_DSA flag
+          Nothing reads it (only the languages flag is used), so heapsort
+          Practice always shows. Either gate heapsort with it or drop the
+          flag step from docs/release.md.
+
+[ ] ---   Unassigned - /api/lesson
+          src/app/api/lesson/route.ts is an empty TODO and no ticket owns it.
+          Implement it or delete it before the freeze.
+
+[ ] R1.1  Rahat - Session store
+          src/lib/session/store.ts: course, lines, verdicts and Test attempts
+          (first and latest) are still a TODO.
+
+[ ] R2.x  Rahat - Tutor observer
+          src/lib/tutor/observer.ts: deriving from the session event log is
+          still a TODO.
+
+[ ] P6.1  Pritom - README
+          The "Status: project outline" line at the top is out of date.
+          Get the README reviewed by one teammate.
+
+Known gaps, OK to leave for the demo (already listed in README "Limits"):
+    - Heapsort has no Test (Practice only).
+    - Only integration by parts and heapsort have lessons; every other
+      topic on an uploaded map says "Lesson coming soon".
+
+------------------------------------------------------------------------
+3. CODE EXISTS - NEEDS A PERSON TO RUN THE "DONE WHEN" TEST
+------------------------------------------------------------------------
+
+[ ] R0.1        Rahat - CI checks show as required on a test pull request
+                (.github/workflows/ci.yml exists).
+[ ] R1.2/R3.1   Rahat - Real mic: tutor never speaks unprompted in a
+                5-minute test; audio stops when the student cuts in; Text
+                mode works with the mic blocked. If voice fails to connect,
+                try GEMINI_LIVE_MODEL=gemini-2.5-flash-native-audio-latest.
+[ ] R2.2        Rahat - Live classifier eval: "npm run eval:classifier" with
+                the dev server running (target 27 of 30; the keyword
+                fallback scores 28 of 30).
+[ ] R4.2        Rahat - "Why pick u = x?" answered citing the notes; no
+                audio possible on Test pages.
+[ ] R5.1        Rahat - English -> Spanish -> French -> English mid-problem
+                with no lost work.
+[ ] R5.2        Rahat - 10-minute voice session on a phone hotspot, no crash.
+[ ] M0.1        Megabean - Stylus and tablet on hand (Mathpix keys: done).
+[ ] M1.2/M2.2   Megabean - Handwriting with the new Mathpix key: 10 sample
+                lines read, 4 of 5 neat stylus lines read correctly first time.
+[ ] M3.2        Megabean - 30-line handwriting set from 3 writers.
+[ ] M4.2        Megabean - Full Practice problem with the keyboard only.
+[ ] P4.2        Pritom - Live evidence numbers:
+                EVAL_BASE_URL=http://localhost:3000 npm run eval:report
+[ ] P5.2        Pritom - Native speakers approve 5 hints each in Spanish
+                and French.
+[ ] P0.1        Pritom - npm test and npm run dev work on his machine.
+
+------------------------------------------------------------------------
+4. AFTER THE HACKATHON
+------------------------------------------------------------------------
+
+[ ] Rotate the Gemini key in Google AI Studio (shared with Master Leeter).
+[ ] Turn off or delete the Mathpix key (console.mathpix.com > API Keys).
+[ ] Delete .git/stale-maintenance-lock-from-claude (a leftover lock file).
