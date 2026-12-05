@@ -1,0 +1,46 @@
+{
+  "language": "en",
+  "_note": "Heapsort hints for the code tutor (R6.1), written by Rahat; Pritom reviews. Level 3 shows the first step where the student's heap differs from the correct one (M5.2).",
+  "hints": {
+    "heap_child_index": [
+      "Ask which array index holds the left child of the node at index i.",
+      "With the root at index 0, the children of i are at 2i + 1 and 2i + 2.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "heap_build_start": [
+      "Ask which node build-heap should start from, and why.",
+      "Build-heap starts at the last node that has a child, index n // 2 - 1, and works back to the root.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "heap_sift_stops_early": [
+      "Ask what should happen after the first swap in sift-down.",
+      "Sift-down keeps swapping until the node is larger than both children or reaches a leaf.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "heap_left_only": [
+      "Ask what sift-down does with a node that has a left child but no right child.",
+      "Check that the right child exists before comparing with it, but still compare with the left child.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "heap_boundary_off_by_one": [
+      "Ask how many items are still in the heap after each swap in the extract loop.",
+      "After moving the max to position end, sift-down must only look at indexes before end.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "heap_not_in_place": [
+      "Ask whether the sort needs a second list.",
+      "Heapsort swaps items inside the same list; it never builds a new one.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "forbidden_builtin": [
+      "Ask which part of the exercise rules the code might be skipping.",
+      "This exercise asks you to build the heap yourself, without sorted() or heapq.",
+      "SHOW_HEAP_DIFF"
+    ],
+    "too_slow": [
+      "Ask how the number of comparisons changes when the list doubles in size.",
+      "Each sift-down should take about log n steps; a loop over the whole list inside it makes the sort n squared.",
+      "SHOW_HEAP_DIFF"
+    ]
+  }
+}

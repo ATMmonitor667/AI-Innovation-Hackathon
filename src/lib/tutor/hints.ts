@@ -1,6 +1,7 @@
 import ibpEn from "@/content/calc2/integration-by-parts/hints.en.json";
 import ibpEs from "@/content/calc2/integration-by-parts/hints.es.json";
 import ibpFr from "@/content/calc2/integration-by-parts/hints.fr.json";
+import heapEn from "@/content/dsa/heapsort/hints.en.json";
 import type { LanguageId } from "@/lib/i18n/languages";
 import type { HintLevel } from "./gate";
 
@@ -8,17 +9,31 @@ import type { HintLevel } from "./gate";
  * Vetted hint text, written in advance per reason code and level (Pritom's
  * files in src/content). The tutor rephrases this text; it never invents a hint.
  * Level 3 is SHOW_CORRECTED_STEP: the app shows the corrected step on the pad
- * and the tutor only points to it.
+ * and the tutor only points to it. For heapsort, level 3 is SHOW_HEAP_DIFF: the
+ * side-by-side view shows the first step where the student's heap differs.
  */
 export const SHOW_CORRECTED_STEP = "SHOW_CORRECTED_STEP";
+export const SHOW_HEAP_DIFF = "SHOW_HEAP_DIFF";
+
+/** Level-3 markers: the app shows something; the tutor only points to it. */
+export function isShowMarker(hint: string | undefined): boolean {
+  return hint === SHOW_CORRECTED_STEP || hint === SHOW_HEAP_DIFF;
+}
 
 type HintFile = { hints: Record<string, string[] | undefined> };
 
 const IBP_HINTS: Record<LanguageId, HintFile> = { en: ibpEn, es: ibpEs, fr: ibpFr };
+// Heapsort hints are English-only for now; other languages fall back to English.
+const HEAP_HINTS: Record<LanguageId, HintFile> = { en: heapEn, es: { hints: {} }, fr: { hints: {} } };
+const TOPICS = [IBP_HINTS, HEAP_HINTS];
 
 /** The vetted hint for a reason code and level, falling back to English when a translation is missing. */
 export function vettedHint(reasonCode: string | undefined, level: HintLevel, language: LanguageId = "en"): string | undefined {
   if (!reasonCode || level === 0) return undefined;
   const pick = (file: HintFile) => file.hints[reasonCode]?.[level - 1];
-  return pick(IBP_HINTS[language]) ?? pick(IBP_HINTS.en);
+  for (const topic of TOPICS) {
+    const hint = pick(topic[language]) ?? pick(topic.en);
+    if (hint) return hint;
+  }
+  return undefined;
 }

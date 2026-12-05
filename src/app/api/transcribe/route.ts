@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { isLanguageId, languageLabel, textModel } from "@/lib/tutor/live-config";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/transcribe?language=en   body: one utterance as audio/wav (16 kHz mono)
@@ -8,11 +9,11 @@ import { isLanguageId, languageLabel, textModel } from "@/lib/tutor/live-config"
  * option B), so the tutor can never hear the student and reply on its own.
  * Returns { text }. Audio is never stored.
  *
- * TODO(R5.2): rate-limit per browser session before any public deploy.
+ * Rate-limited per browser session and per IP (R5.2).
  */
 const MAX_BYTES = 1_500_000; // about 45 seconds of 16 kHz 16-bit mono
 
-export async function POST(request: Request) {
+export const POST = withRateLimit(LIMITS.transcribe, async (request: Request) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return Response.json({ error: "missing_key", message: "GEMINI_API_KEY is not set on the server." }, { status: 503 });
@@ -53,4 +54,4 @@ export async function POST(request: Request) {
     console.error("[transcribe]", err);
     return Response.json({ error: "transcribe_failed" }, { status: 502 });
   }
-}
+});
