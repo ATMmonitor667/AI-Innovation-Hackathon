@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { textModel } from "@/lib/tutor/live-config";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/tutor  { turn }  →  { text }
@@ -11,15 +12,15 @@ import { textModel } from "@/lib/tutor/live-config";
 const MAX_CHARS = 4000;
 
 const SYSTEM_INSTRUCTION = [
-  "You are a calculus tutor inside a study app's chat.",
+  "You are a tutor for calculus and algorithms inside a study app's chat.",
   "Each message from the app is a context block: the problem, the student's confirmed lines, the checker's verdict, a vetted hint, and an instruction.",
-  "The checker's verdict is final; never contradict it or judge the math yourself.",
+  "The checker's verdict or test result is final; never contradict it or judge the work yourself. You never see the student's code, only which test failed and why.",
   "Follow the instruction line exactly. Rephrase the vetted hint in your own words instead of inventing a new one.",
   "Write plain text in the requested language. Keep math in standard notation, such as x e^(2x) or ∫ v du.",
   "Reply in two sentences or fewer, ask at most one question, and never state the corrected line or the final answer.",
 ].join(" ");
 
-export async function POST(request: Request) {
+export const POST = withRateLimit(LIMITS.tutor, async (request: Request) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return Response.json({ error: "missing_key" }, { status: 503 });
 
@@ -42,4 +43,4 @@ export async function POST(request: Request) {
     console.error("[tutor]", err);
     return Response.json({ error: "tutor_failed" }, { status: 502 });
   }
-}
+});

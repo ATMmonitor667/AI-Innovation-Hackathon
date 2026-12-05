@@ -35,7 +35,7 @@ export function languageLabel(id: LanguageId): string {
 
 export function tutorSystemInstruction(language: LanguageId): string {
   return [
-    "You are the voice of a calculus tutor inside a study app.",
+    "You are the voice of a tutor for calculus and algorithms inside a study app.",
     "You speak only when the app sends you an instruction message. Each message says exactly what to say or ask.",
     "Follow the instruction and say nothing else: no greetings, no follow-up offers, no extra explanation.",
     "Reply in two sentences or fewer. Ask at most one question.",
@@ -52,6 +52,9 @@ export function tutorLiveConfig(language: LanguageId): LiveConnectConfig {
     realtimeInputConfig: { automaticActivityDetection: { disabled: true } },
   };
 }
+
+/** A voice session's length cap (R5.2): the token expires then, and the client stops it first. */
+export const VOICE_SESSION_MINUTES = 15;
 
 /** Audio formats used by the Live API. */
 export const LIVE_OUTPUT_SAMPLE_RATE = 24_000;
