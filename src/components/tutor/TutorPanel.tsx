@@ -183,7 +183,7 @@ export function TutorPanel({
   }
 
   return (
-    <section className="flex flex-col rounded-xl border border-line bg-surface p-4" aria-label="Tutor">
+    <section className="study-surface flex min-w-0 flex-col p-4" aria-label="Tutor">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Tutor</h2>
         <div className="flex flex-wrap items-center gap-2 text-xs">

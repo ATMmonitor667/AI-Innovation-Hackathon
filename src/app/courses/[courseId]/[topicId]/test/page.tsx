@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { Placeholder, Shell } from "@/components/ui/Shell";
+import { Suspense } from "react";
+import { Placeholder, Shell, StudyLoading } from "@/components/ui/Shell";
+import { StudyHeading } from "@/components/ui/StudyHeading";
 import { TopicNav } from "@/components/ui/TopicNav";
 import { TestRunner } from "@/components/test/TestRunner";
 import { builtTopics, findTopic } from "@/lib/content";
@@ -8,16 +10,25 @@ export async function generateStaticParams() {
   return builtTopics();
 }
 
-export default async function TestPage({ params }: PageProps<"/courses/[courseId]/[topicId]/test">) {
+export default function TestPage({ params }: PageProps<"/courses/[courseId]/[topicId]/test">) {
+  return (
+    <Shell wide>
+      <Suspense fallback={<StudyLoading>Loading the test…</StudyLoading>}>
+        <TestContent params={params} />
+      </Suspense>
+    </Shell>
+  );
+}
+
+async function TestContent({ params }: Pick<PageProps<"/courses/[courseId]/[topicId]/test">, "params">) {
   const { courseId, topicId } = await params;
   const found = findTopic(courseId, topicId);
   if (!found) notFound();
   const isCode = found.course.subject === "algorithms";
 
   return (
-    <Shell wide>
-      <p className="text-sm text-muted">{found.course.name} / {found.unit.name}</p>
-      <h1 className="mb-4 text-3xl font-semibold">{found.topic.name}</h1>
+    <>
+      <StudyHeading title={found.topic.name} course={{ href: `/courses/${courseId}`, name: found.course.name, unit: found.unit.name }} />
       <TopicNav courseId={courseId} topicId={topicId} active="test" />
       <div className="grid gap-4" data-subject={isCode ? "code" : "math"}>
         {topicId === "integration-by-parts" ? (
@@ -28,6 +39,6 @@ export default async function TestPage({ params }: PageProps<"/courses/[courseId
           </Placeholder>
         )}
       </div>
-    </Shell>
+    </>
   );
 }

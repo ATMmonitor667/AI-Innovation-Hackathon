@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MathPad } from "@/components/pad/MathPad";
 import { Tex } from "@/components/pad/Tex";
+import { StudyLoading } from "@/components/ui/Shell";
 import type { EvaluationResult } from "@/lib/evaluator/feedback";
 import type { PadController, PadRow } from "@/lib/pad/pad-controller";
 import type { Method, QuestionAnswer } from "@/lib/scoring/ibp-test";
@@ -46,7 +47,7 @@ export function TestRunner() {
   }, []);
 
   if (stage === "teach-back") return <TeachBack onDone={start} />;
-  if (stage === "loading") return <p className="text-sm text-muted">Making a fresh Test…</p>;
+  if (stage === "loading") return <StudyLoading>Making a fresh Test…</StudyLoading>;
   if (stage === "error" || !loaded)
     return (
       <p className="text-sm">
@@ -64,7 +65,7 @@ function TeachBack({ onDone }: { onDone: () => void }) {
   const [reply, setReply] = useState<ReturnType<typeof teachBackReply> | null>(null);
 
   return (
-    <section aria-labelledby="teach-back" className="rounded-xl border border-line bg-white p-5">
+    <section aria-labelledby="teach-back" className="study-surface p-5">
       <h2 id="teach-back" className="mb-1 text-base font-semibold">
         Before the Test: explain it in one sentence
       </h2>

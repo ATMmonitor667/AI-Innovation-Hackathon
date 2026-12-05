@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { OutsideLinks } from "@/components/lesson/OutsideLinks";
 import { TopicSummaryView } from "@/components/lesson/TopicSummaryView";
 import { WarmUp } from "@/components/lesson/WarmUp";
-import { Placeholder, Shell } from "@/components/ui/Shell";
+import { Placeholder, Shell, StudyLoading } from "@/components/ui/Shell";
+import { StudyHeading } from "@/components/ui/StudyHeading";
 import { TopicNav } from "@/components/ui/TopicNav";
 import { builtTopics, findTopic } from "@/lib/content";
 import { getSampleSummary } from "@/lib/ingest/sample-cached";
@@ -16,7 +18,17 @@ export async function generateStaticParams() {
   return builtTopics();
 }
 
-export default async function WatchPage({ params }: PageProps<"/courses/[courseId]/[topicId]/watch">) {
+export default function WatchPage({ params }: PageProps<"/courses/[courseId]/[topicId]/watch">) {
+  return (
+    <Shell>
+      <Suspense fallback={<StudyLoading>Loading the lesson…</StudyLoading>}>
+        <WatchContent params={params} />
+      </Suspense>
+    </Shell>
+  );
+}
+
+async function WatchContent({ params }: Pick<PageProps<"/courses/[courseId]/[topicId]/watch">, "params">) {
   const { courseId, topicId } = await params;
   const found = findTopic(courseId, topicId);
   if (!found) notFound();
@@ -25,9 +37,8 @@ export default async function WatchPage({ params }: PageProps<"/courses/[courseI
   const summary = await getSampleSummary(courseId, found.topic.name);
 
   return (
-    <Shell>
-      <p className="text-sm text-muted">{found.course.name} / {found.unit.name}</p>
-      <h1 className="mb-4 text-3xl font-semibold">{found.topic.name}</h1>
+    <>
+      <StudyHeading title={found.topic.name} course={{ href: `/courses/${courseId}`, name: found.course.name, unit: found.unit.name }} />
       <TopicNav courseId={courseId} topicId={topicId} active="watch" />
       <div className="grid gap-4" data-subject={isCode ? "code" : "math"}>
         {isIbp && <WarmUp topicId={topicId} />}
@@ -59,6 +70,6 @@ export default async function WatchPage({ params }: PageProps<"/courses/[courseI
         {summary && <TopicSummaryView summary={summary.summary} sources={summary.sources} />}
         <OutsideLinks topicId={topicId} topicName={found.topic.name} courseName={found.course.name} />
       </div>
-    </Shell>
+    </>
   );
 }

@@ -42,11 +42,12 @@ export function PracticeWorkspace({ sessionId, onReplay }: { sessionId: string; 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">
-            Problem {count}: <Tex latex={problem.latex} />
+        <div className="study-surface flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <h2 key={problem.id} className="study-enter min-w-0 text-lg font-semibold">
+            <span className="block text-xs font-medium text-muted">Problem {count}</span>
+            <Tex latex={problem.latex} />
           </h2>
-          <button type="button" onClick={next} className="min-h-11 rounded-md border border-line px-3 text-sm">
+          <button type="button" onClick={next} className="study-action">
             New problem
           </button>
         </div>

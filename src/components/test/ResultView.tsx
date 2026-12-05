@@ -30,8 +30,8 @@ export function ResultView({
   const skillsShown = skills.skills.filter((s) => score.bySkill[s.id]);
 
   return (
-    <div className="space-y-4">
-      <section aria-labelledby="result" className="rounded-xl border border-line bg-white p-5">
+    <div className="study-enter space-y-4">
+      <section aria-labelledby="result" className="study-surface p-5">
         <h2 id="result" className="text-base font-semibold">
           Your result
         </h2>
@@ -57,7 +57,7 @@ export function ResultView({
           </ul>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={links.replay} className="flex min-h-11 items-center rounded-md bg-ink px-4 text-sm text-white">
+          <Link href={links.replay} className="study-action">
             Replay that step
           </Link>
           <Link href={links.tryOne} className="flex min-h-11 items-center rounded-md border border-line px-4 text-sm">
@@ -68,7 +68,7 @@ export function ResultView({
           </button>
         </div>
       </section>
-      <section aria-labelledby="by-skill" className="rounded-xl border border-line bg-white p-5">
+      <section aria-labelledby="by-skill" className="study-surface p-5">
         <h2 id="by-skill" className="mb-3 text-base font-semibold">
           By skill
         </h2>
@@ -84,8 +84,8 @@ export function ResultView({
                     {b.earned} of {b.possible}
                   </span>
                 </div>
-                <div className="mt-1 h-2 rounded bg-line" aria-hidden>
-                  <div className="h-2 rounded bg-primary" style={{ width: `${share * 100}%` }} />
+                <div className="coverage-meter mt-1" aria-hidden="true">
+                  <span style={{ width: `${share * 100}%` }} />
                 </div>
               </li>
             );

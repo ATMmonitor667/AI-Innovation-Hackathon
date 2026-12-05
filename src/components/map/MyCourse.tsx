@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { Course } from "@/lib/contracts";
 import { loadCourse } from "@/lib/study/store";
+import { StudyHeading } from "@/components/ui/StudyHeading";
 import { CourseMapView } from "./CourseMapView";
 import { MY_COURSE_ID } from "./UploadMaterials";
 
@@ -31,8 +32,9 @@ export function MyCourse() {
     );
   return (
     <>
-      <h1 className="mb-1 text-3xl font-semibold">{course.name}</h1>
-      <p className="mb-6 text-sm text-muted">Your course map. Drag or use the arrows to reorder; rename topics; mark what isn&apos;t on your exam.</p>
+      <StudyHeading title={course.name}>
+        Reorder topics with the arrows or by dragging. Rename them or mark what&apos;s on your exam.
+      </StudyHeading>
       <CourseMapView base={course} note={NOTES[mode] ?? NOTES.model} />
     </>
   );

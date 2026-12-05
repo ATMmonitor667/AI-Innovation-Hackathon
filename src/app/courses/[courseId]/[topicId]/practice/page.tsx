@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { CodeWorkspace } from "@/components/editor/CodeWorkspace";
 import { PracticeWorkspace } from "@/components/pad/PracticeWorkspace";
-import { Placeholder, Shell } from "@/components/ui/Shell";
+import { Placeholder, Shell, StudyLoading } from "@/components/ui/Shell";
+import { StudyHeading } from "@/components/ui/StudyHeading";
 import { TopicNav } from "@/components/ui/TopicNav";
 import { codeProblem } from "@/lib/checker/code/problems";
 import { builtTopics, findTopic } from "@/lib/content";
@@ -11,7 +12,17 @@ export async function generateStaticParams() {
   return builtTopics();
 }
 
-export default async function PracticePage({ params }: PageProps<"/courses/[courseId]/[topicId]/practice">) {
+export default function PracticePage({ params }: PageProps<"/courses/[courseId]/[topicId]/practice">) {
+  return (
+    <Shell wide>
+      <Suspense fallback={<StudyLoading>Loading the practice workspace…</StudyLoading>}>
+        <PracticeContent params={params} />
+      </Suspense>
+    </Shell>
+  );
+}
+
+async function PracticeContent({ params }: Pick<PageProps<"/courses/[courseId]/[topicId]/practice">, "params">) {
   const { courseId, topicId } = await params;
   const found = findTopic(courseId, topicId);
   if (!found) notFound();
@@ -19,14 +30,13 @@ export default async function PracticePage({ params }: PageProps<"/courses/[cour
   const sessionId = `practice-${courseId}-${topicId}`;
 
   return (
-    <Shell wide>
-      <p className="text-sm text-muted">{found.course.name} / {found.unit.name}</p>
-      <h1 className="mb-4 text-3xl font-semibold">{found.topic.name}</h1>
+    <>
+      <StudyHeading title={found.topic.name} course={{ href: `/courses/${courseId}`, name: found.course.name, unit: found.unit.name }} />
       <TopicNav courseId={courseId} topicId={topicId} active="practice" />
       {code ? (
         <CodeWorkspace sessionId={sessionId} problem={code} />
       ) : topicId === "integration-by-parts" ? (
-        <Suspense fallback={<p className="text-sm text-muted">Loading the pad…</p>}>
+        <Suspense fallback={<StudyLoading>Loading the pad…</StudyLoading>}>
           <PracticeWorkspace sessionId={sessionId} />
         </Suspense>
       ) : (
@@ -34,6 +44,6 @@ export default async function PracticePage({ params }: PageProps<"/courses/[cour
           <p>Practice is built for integration by parts and heapsort so far.</p>
         </Placeholder>
       )}
-    </Shell>
+    </>
   );
 }

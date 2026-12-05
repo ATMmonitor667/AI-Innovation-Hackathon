@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { StudyIcon } from "@/components/ui/StudyIcon";
 import type { Course, Source } from "@/lib/contracts";
 import { saveCourse, saveEdits } from "@/lib/study/store";
 import { NO_EDITS } from "@/lib/study/plan";
@@ -48,32 +49,39 @@ export function UploadMaterials() {
 
   const busy = stage === "reading" || stage === "mapping";
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
-      <h2 className="mb-1 text-base font-semibold">Upload your materials</h2>
-      <p className="mb-4 text-sm text-muted">Syllabus, notes and problem sets as text PDFs, plus open textbook links. Each one will show Read, Partly read or Couldn&apos;t read.</p>
+    <section id="upload" aria-labelledby="upload-title" className="study-surface p-5 sm:p-6">
+      <h2 id="upload-title" className="section-title">Build a course map</h2>
+      <p className="mb-5 text-sm text-muted">Add your syllabus, notes, problem sets, or open textbook links.</p>
       <form
         onSubmit={(e) => {
           e.preventDefault();
           void submit(new FormData(e.currentTarget));
         }}
-        className="grid gap-3 text-sm"
+        aria-busy={busy}
+        className="grid gap-4 text-sm"
       >
-        <label className="grid gap-1">
-          Files (PDF or .txt)
-          <input name="files" type="file" multiple accept=".pdf,.txt,application/pdf,text/plain" className="min-h-11" />
+        <label className="upload-field">
+          <span className="flex items-center gap-2 font-semibold"><StudyIcon name="upload" className="size-4" /> Course files</span>
+          <input name="files" type="file" multiple accept=".pdf,.txt,application/pdf,text/plain" className="upload-input" aria-describedby="upload-types" />
+          <span id="upload-types" className="text-xs text-muted">PDF or TXT · up to 8 files, 15 MB each</span>
         </label>
-        <label className="grid gap-1">
-          Links, one per line
-          <textarea name="links" rows={2} className="rounded-md border border-line p-2" placeholder="https://openstax.org/books/calculus-volume-2/pages/3-1-integration-by-parts" />
+        <label className="grid gap-1.5">
+          <span className="font-medium">Resource links <span className="font-normal text-muted">(optional)</span></span>
+          <textarea name="links" rows={2} className="study-field resize-y" placeholder="Paste one URL per line" />
         </label>
-        <label className="grid w-fit gap-1">
-          Exam date (optional)
-          <input name="examDate" type="date" className="min-h-11 rounded-md border border-line px-2" />
-        </label>
-        <button disabled={busy} className="min-h-11 w-fit rounded-md bg-primary px-4 text-white disabled:opacity-60">
-          {stage === "reading" ? "Reading your materials…" : stage === "mapping" ? "Building your course map…" : "Build my course map"}
-        </button>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <label className="grid w-fit gap-1.5">
+            <span className="font-medium">Exam date <span className="font-normal text-muted">(optional)</span></span>
+            <input name="examDate" type="date" className="study-field min-h-11" />
+          </label>
+          <button disabled={busy} className="study-action">
+            {busy && <span className="upload-spinner" aria-hidden="true" />}
+            {stage === "reading" ? "Reading materials…" : stage === "mapping" ? "Building map…" : "Build my course map"}
+            {!busy && <StudyIcon name="arrow" className="motion-arrow size-4" />}
+          </button>
+        </div>
       </form>
+      <p role="status" className="sr-only">{stage === "reading" ? "Reading your materials" : stage === "mapping" ? "Building your course map" : ""}</p>
       {sources.length > 0 && (
         <div className="mt-4">
           <SourceList sources={sources} />

@@ -257,7 +257,7 @@ export function MathPad({
   const hasInk = rows.some((r) => modeOf(r.id) === "ink");
 
   return (
-    <section aria-label="Work pad" className="rounded-xl border border-line bg-white p-3">
+    <section aria-label="Work pad" className="study-surface p-3">
       <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted">One step per line.</span>
         {hasInk && (
@@ -332,7 +332,7 @@ export function MathPad({
                 {m === "ink" && reading[row.id] === "error" && <span className="text-amber-800">Couldn&apos;t read this line.</span>}
                 <div className="flex items-center gap-1">
                   {label && (
-                    <span className={`rounded-md border px-2 py-1 ${label.tone}`}>
+                    <span key={label.word} className={`study-enter rounded-md border px-2 py-1 ${label.tone}`}>
                       <span aria-hidden>{label.icon}</span> {label.word}
                     </span>
                   )}

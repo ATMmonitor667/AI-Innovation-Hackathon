@@ -82,21 +82,26 @@ function CoursePlan({
   const href = (id: string, page: string) => `/courses/${BUILT_HOME[id] ?? base.id}/${id}/${page}`;
 
   return (
-    <section aria-labelledby={`plan-${base.id}`} className="space-y-4">
+    <section aria-labelledby={`plan-${base.id}`} className="study-enter space-y-4">
       <h2 id={`plan-${base.id}`} className="text-xl font-semibold">
         <Link href={base.id === "mine" ? "/my-course" : `/courses/${base.id}`} className="hover:underline">
           {course.name}
         </Link>
       </h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-xl border border-line bg-white p-5">
+        <div className="study-surface p-5">
           <h3 className="text-sm font-semibold text-muted">Coverage</h3>
           <p className="mt-1 text-3xl font-semibold" data-testid={`coverage-${base.id}`}>
             {s.assessed} of {s.required} topics tested
           </p>
-          <p className="mt-1 text-sm text-muted">Topics on your exam that you&apos;ve taken a Test on. Untested topics aren&apos;t guessed at.</p>
+          {s.required > 0 && (
+            <div className="coverage-meter mt-3" aria-hidden="true">
+              <span style={{ width: pct(s.assessed / s.required) }} />
+            </div>
+          )}
+          <p className="mt-2 text-sm text-muted">Topics on your exam that you&apos;ve taken a Test on.</p>
         </div>
-        <div className="rounded-xl border border-line bg-white p-5">
+        <div className="study-surface p-5">
           <h3 className="text-sm font-semibold text-muted">Readiness</h3>
           {s.readiness !== undefined ? (
             <p className="mt-1 text-3xl font-semibold">{pct(s.readiness)}</p>
@@ -108,7 +113,7 @@ function CoursePlan({
         </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-white p-5">
+      <div className="study-surface p-5">
         <h3 className="mb-3 text-base font-semibold">Tested performance</h3>
         {tested.length === 0 ? (
           <p className="text-sm text-muted">No Tests taken yet.</p>
@@ -140,7 +145,7 @@ function CoursePlan({
         )}
       </div>
 
-      <div className="rounded-xl border border-line bg-white p-5">
+      <div className="study-surface p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-semibold">Daily plan</h3>
           <label className="flex items-center gap-2 text-sm">

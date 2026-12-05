@@ -93,7 +93,7 @@ export function LessonPlayer({ beats, verified }: { beats: LessonBeat[]; verifie
   if (!b || !f) return null;
 
   return (
-    <section ref={sectionRef} aria-label="Lesson" className={`rounded-xl border border-line bg-white p-5 ${reduced ? "" : "lesson-motion"}`}>
+    <section ref={sectionRef} aria-label="Lesson" className={`study-surface p-5 ${reduced ? "" : "lesson-motion"}`}>
       <ol className="mb-4 flex flex-wrap gap-1 text-sm" aria-label="Lesson steps">
         {beats.map((x, i) => (
           <li key={x.id} id={`beat-${x.id}`}>

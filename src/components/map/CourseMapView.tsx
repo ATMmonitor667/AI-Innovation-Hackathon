@@ -66,9 +66,10 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
         </p>
         <ol className="space-y-6">
           {course.units.map((unit, ui) => (
-            <li key={unit.id} className="rounded-xl border border-line bg-surface p-5">
-              <h2 className="mb-3 font-semibold">
-                {ui + 1}. {unit.name}
+            <li key={unit.id} className="study-surface p-4 sm:p-5">
+              <h2 className="map-unit-title text-lg font-semibold">
+                <span className="map-unit-name mb-1 block">Unit {ui + 1}</span>
+                {unit.name}
               </h2>
               <ul className="divide-y divide-line">
                 {unit.topics.map((t, ti) => {
@@ -87,13 +88,13 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
                         }
                         setDragging(null);
                       }}
-                      className={`flex flex-wrap items-start gap-3 py-3 ${dragging?.topicId === t.id ? "opacity-50" : ""} ${t.onExam ? "" : "text-muted"}`}
+                      className={`map-topic flex flex-wrap items-start gap-x-3 gap-y-1 py-3 ${dragging?.topicId === t.id ? "opacity-50" : ""} ${t.onExam ? "" : "text-muted"}`}
                       data-topic={t.id}
                     >
                       <span aria-hidden className="mt-2 cursor-grab select-none text-muted" title="Drag to reorder">
                         ⋮⋮
                       </span>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-[calc(100%-2rem)] sm:basis-[40%]">
                         {renaming === t.id ? (
                           <form
                             onSubmit={(e) => {
@@ -102,12 +103,12 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
                               update(renameTopic(edits, t.id, name), `Renamed to ${name || base.units[ui].topics.find((x) => x.id === t.id)?.name}.`);
                               setRenaming(null);
                             }}
-                            className="flex gap-2"
+                            className="flex min-w-0 gap-2"
                           >
                             <label className="sr-only" htmlFor={`rename-${t.id}`}>
                               New name for {t.name}
                             </label>
-                            <input id={`rename-${t.id}`} name="name" defaultValue={t.name} autoFocus className="min-h-11 flex-1 rounded-md border border-line px-2" />
+                            <input id={`rename-${t.id}`} name="name" defaultValue={t.name} autoFocus className="min-h-11 min-w-0 flex-1 rounded-md border border-line px-2" />
                             <button className="min-h-11 rounded-md bg-ink px-3 text-sm text-white">Save</button>
                           </form>
                         ) : t.built && t.onExam ? (
@@ -117,7 +118,7 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
                         ) : (
                           <span className={t.onExam ? "font-medium" : "line-through"}>{t.name}</span>
                         )}
-                        <p className="mt-1 text-xs text-muted">
+                        <p className="mt-1 text-xs break-words text-muted">
                           {t.coveredByMaterials ? (
                             <>Sources: {t.citations.map((c) => `${sourceName.get(c.sourceId) ?? c.sourceId}${c.page ? ` p.${c.page}` : ""}`).join("; ")}</>
                           ) : (
@@ -128,7 +129,7 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
                       <span className="mt-2 text-xs text-muted">
                         {!t.onExam ? "Not on my exam" : a ? `Tested: ${Math.round(scoreOf(a.latest) * 100)}%` : t.built ? "Not started" : "Lesson coming soon"}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="flex flex-wrap items-center gap-1">
                         <button type="button" aria-label={`Move ${t.name} up`} disabled={ti === 0} onClick={() => move(unit.id, t, ti - 1)} className="min-h-11 min-w-11 rounded-md border border-line disabled:opacity-30">
                           ↑
                         </button>
@@ -162,7 +163,7 @@ export function CourseMapView({ base, links = [], note }: { base: Course; links?
         </ol>
       </div>
       <aside className="space-y-3">
-        <section className="rounded-xl border border-line bg-surface p-4">
+        <section className="study-surface p-4">
           <h2 className="mb-3 text-base font-semibold">Your materials</h2>
           <SourceList sources={[...base.sources, ...(linkSources ?? [])]} checking={linkSources ? [] : links} />
         </section>

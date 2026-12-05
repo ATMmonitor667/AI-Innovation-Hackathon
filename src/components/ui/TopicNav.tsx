@@ -1,17 +1,19 @@
 import Link from "next/link";
+import { StudyIcon } from "./StudyIcon";
 
-const STAGES = ["watch", "practice", "test"] as const;
+const STAGES = { watch: "Watch", practice: "Practice", test: "Test" } as const;
 
-export function TopicNav({ courseId, topicId, active }: { courseId: string; topicId: string; active: (typeof STAGES)[number] }) {
+export function TopicNav({ courseId, topicId, active }: { courseId: string; topicId: string; active: keyof typeof STAGES }) {
   return (
-    <nav className="mb-6 flex gap-2 text-sm">
-      {STAGES.map((s) => (
+    <nav aria-label="Study stages" className="topic-nav">
+      {(Object.keys(STAGES) as (keyof typeof STAGES)[]).map((s) => (
         <Link
           key={s}
           href={`/courses/${courseId}/${topicId}/${s}`}
-          className={`rounded-lg border px-3 py-1 capitalize ${s === active ? "border-primary bg-primary text-white" : "border-line bg-surface"}`}
+          aria-current={s === active ? "page" : undefined}
         >
-          {s}
+          <StudyIcon name={s} className="size-4 shrink-0" />
+          {STAGES[s]}
         </Link>
       ))}
     </nav>
