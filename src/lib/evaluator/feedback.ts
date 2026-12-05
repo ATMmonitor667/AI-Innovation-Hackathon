@@ -48,10 +48,10 @@ export interface Feedback {
 
 const SKILL_NAMES = new Map(skills.skills.map((s) => [s.id, s.name]));
 
-/** The lesson beat for a skill: the first beat that teaches it. Method choice replays the "choose" beat. */
+/** The lesson beat "Replay that step" opens for a skill (lesson.json "replay"), else the first beat that teaches it. */
 export function beatForSkill(skillId: string): string | undefined {
-  if (skillId === "choose-method") return "choose";
-  return lesson.beats.find((b) => b.skillIds.includes(skillId))?.id;
+  const replay = (lesson as { replay?: Record<string, string> }).replay;
+  return replay?.[skillId] ?? lesson.beats.find((b) => b.skillIds.includes(skillId))?.id;
 }
 
 /** Every line the checker marked needs-revision, with its skill. */

@@ -33,3 +33,19 @@ body {
   background: var(--paper);
   color: var(--ink);
 }
+
+/* Lesson player (M3.1): the minus sign pulses in the assembly beat; frames fade in. Off under reduced motion. */
+@keyframes lesson-pulse {
+  0%, 100% { color: inherit; transform: scale(1); }
+  50% { color: #dc2626; transform: scale(1.35); }
+}
+@keyframes lesson-fade {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+.lesson-motion .minus { display: inline-block; animation: lesson-pulse 1.2s ease-in-out 3; }
+.lesson-motion .lesson-frame { animation: lesson-fade 0.35s ease-out; }
+.minus { color: #dc2626; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) {
+  .lesson-motion .minus, .lesson-motion .lesson-frame { animation: none; }
+}
