@@ -59,18 +59,22 @@ export interface TestOutcome {
   message: string;
 }
 
-const Outcome = z.object({
-  name: z.string(),
-  passed: z.boolean(),
-  reasonCode: z.enum(Object.keys(HEAPSORT_REASON_CODES) as [HeapsortReasonCode, ...HeapsortReasonCode[]]).optional(),
-  message: z.string(),
-});
+const outcomeSchema = (reasonCodes: readonly string[]) =>
+  z.object({
+    name: z.string(),
+    passed: z.boolean(),
+    reasonCode: z.enum(reasonCodes as [string, ...string[]]).optional(),
+    message: z.string(),
+  });
 
-/** Parses the harness's JSON. Anything malformed becomes one failing outcome, never a pass. */
-export function parseOutcomes(json: string): TestOutcome[] {
+/**
+ * Parses a harness's JSON. Anything malformed, or a reason code the problem
+ * doesn't define, becomes one failing outcome, never a pass. Defaults to
+ * heapsort's codes; other code problems pass their own.
+ */
+export function parseOutcomes(json: string, reasonCodes: readonly string[] = Object.keys(HEAPSORT_REASON_CODES)): TestOutcome[] {
   try {
-    const parsed = z.array(Outcome).min(1).parse(JSON.parse(json));
-    return parsed;
+    return z.array(outcomeSchema(reasonCodes)).min(1).parse(JSON.parse(json)) as TestOutcome[];
   } catch {
     return [{ name: "checker", passed: false, message: "The checker couldn't read the test results. Run the tests again." }];
   }

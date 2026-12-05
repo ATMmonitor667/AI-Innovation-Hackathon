@@ -2,6 +2,7 @@ import { z } from "zod";
 import { textModel } from "@/lib/tutor/live-config";
 import { REVIEWED_CANDIDATES, resolveSearchResult, searchPrompt, verifyLinks } from "@/lib/ingest/links";
 import { modelClient } from "@/lib/ingest/model";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/links (F3.1)  { topicId, topicName, courseName }  →  { links, mode }
@@ -17,7 +18,7 @@ const Body = z.object({
   courseName: z.string().max(120).default("college"),
 });
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const { topicId, topicName, courseName } = parsed.data;
@@ -43,3 +44,5 @@ export async function POST(request: Request) {
   }
   return Response.json({ links: await verifyLinks(topicName, REVIEWED_CANDIDATES[topicId] ?? []), mode: "reviewed" });
 }
+
+export const POST = withRateLimit(LIMITS.links, handle);

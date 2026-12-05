@@ -1,6 +1,7 @@
 "use client";
 
 import { EventLog } from "@/components/session/EventLog";
+import { HEAPSORT_PROBLEM } from "@/lib/checker/code/problems";
 import { clearEvents } from "@/lib/session/store";
 import { useSession } from "@/lib/session/use-session";
 import type { TutorProblem } from "@/lib/tutor/controller";
@@ -9,10 +10,11 @@ import { TutorPanel } from "./TutorPanel";
 const SESSION_ID = "dev-code-tutor";
 
 const PROBLEM: TutorProblem = {
-  id: "heapsort-1",
-  latex: "Write heapsort(a) that sorts the list a in place, without sorted() or heapq.",
+  id: HEAPSORT_PROBLEM.topicId,
+  latex: HEAPSORT_PROBLEM.prompt,
   // The fixes the tutor must not hand over (leak check).
-  forbidden: ["2 * i + 1", "2*i+1", "2 * i + 2", "2*i+2", "n // 2 - 1"],
+  forbidden: HEAPSORT_PROBLEM.forbidden,
+  opening: HEAPSORT_PROBLEM.opening,
 };
 
 const fail = (name: string, reasonCode: string, message: string) => ({ name, passed: false, reasonCode, message });

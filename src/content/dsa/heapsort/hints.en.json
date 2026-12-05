@@ -4,12 +4,12 @@
   "hints": {
     "heap_child_index": [
       "Ask which array index holds the left child of the node at index i.",
-      "With the root at index 0, the children of i are at 2i + 1 and 2i + 2.",
+      "Number the slots from 0 and draw the tree: the root's children are at 1 and 2, and the children of index 1 are at 3 and 4. What formula gives both for any i?",
       "SHOW_HEAP_DIFF"
     ],
     "heap_build_start": [
       "Ask which node build-heap should start from, and why.",
-      "Build-heap starts at the last node that has a child, index n // 2 - 1, and works back to the root.",
+      "Build-heap starts at the last node that has a child and works back to the root. In a list of 6 items, which index is that? What formula gives it for n items?",
       "SHOW_HEAP_DIFF"
     ],
     "heap_sift_stops_early": [

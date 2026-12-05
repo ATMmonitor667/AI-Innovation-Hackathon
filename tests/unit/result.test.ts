@@ -19,7 +19,7 @@ describe("Test flow and result (F3.2, F4.1)", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("a fresh set has 4 questions and no answers", async () => {
-    const body = await (await newTestSet()).json();
+    const body = await (await newTestSet(new Request("http://x/api/test-set", { method: "POST" }))).json();
     expect(body.set.questions).toHaveLength(4);
     expect(JSON.stringify(body)).not.toMatch(/answerLatex|"answer"/);
   });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ingestFile, readLink, sourceId, type IngestedSource } from "@/lib/ingest";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/ingest (F1.1)
@@ -14,7 +15,7 @@ const MAX_LINKS = 10;
 
 const Links = z.array(z.string().max(2000)).max(MAX_LINKS);
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const type = request.headers.get("content-type") ?? "";
   let files: File[] = [];
   let links: string[] = [];
@@ -56,3 +57,5 @@ export async function POST(request: Request) {
   }
   return Response.json({ sources: results.map((r) => r.source), pages: results.flatMap((r) => r.pages) });
 }
+
+export const POST = withRateLimit(LIMITS.ingest, handle);

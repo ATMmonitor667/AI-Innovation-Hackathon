@@ -64,6 +64,17 @@ export const LIMITS = {
   transcribe: { name: "transcribe", perSession: 120, perIp: 600, windowMs: 10 * 60_000 },
   tutor: { name: "tutor", perSession: 60, perIp: 300, windowMs: 10 * 60_000 },
   classify: { name: "classify", perSession: 120, perIp: 600, windowMs: 10 * 60_000 },
+  /** Fetches the student's links and reads their files. */
+  ingest: { name: "ingest", perSession: 10, perIp: 60, windowMs: 10 * 60_000 },
+  /** One long-context model call per map. */
+  map: { name: "map", perSession: 10, perIp: 60, windowMs: 10 * 60_000 },
+  summary: { name: "summary", perSession: 30, perIp: 200, windowMs: 10 * 60_000 },
+  /** A web search plus opening each result. */
+  links: { name: "links", perSession: 20, perIp: 120, windowMs: 10 * 60_000 },
+  testSet: { name: "test-set", perSession: 60, perIp: 600, windowMs: 10 * 60_000 },
+  evaluate: { name: "evaluate", perSession: 30, perIp: 300, windowMs: 10 * 60_000 },
+  /** Mathpix app tokens. */
+  inkToken: { name: "ink-token", perSession: 20, perIp: 200, windowMs: 10 * 60_000 },
 } satisfies Record<string, RouteLimit>;
 
 /**

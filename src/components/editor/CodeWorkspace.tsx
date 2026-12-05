@@ -1,34 +1,23 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { HEAPSORT_HARNESS_URL, HEAPSORT_REQUIRED_FUNCTIONS, parseOutcomes, type TestOutcome } from "@/lib/checker/code/heapsort";
+import { parseOutcomes, type TestOutcome } from "@/lib/checker/code/heapsort";
+import type { CodeProblem } from "@/lib/checker/code/problems";
 import { PythonRunner, SandboxLoadError, SandboxTimeout } from "@/lib/sandbox/python-runner";
 import { useSession } from "@/lib/session/use-session";
+import type { TutorProblem } from "@/lib/tutor/controller";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
 import { CodeEditor } from "./CodeEditor";
 import { HeapView } from "./HeapView";
 
 /**
- * Heapsort Practice (M5.1, M5.2): editor, Run tests with plain-language
- * failures, and "your heap vs. the correct heap" at the first step where they
- * differ. Code runs in the Pyodide worker; only test names and messages go on
- * the session bus (tests_run), never the code. The tutor panel joins once the
- * code tutor (R6.1) is merged.
+ * Code Practice (M5.1, M5.2, R6.1) for any code problem in
+ * src/lib/checker/code/problems.ts: editor, Run tests with plain-language
+ * failures, the code tutor, and, when the problem has a trace, "your heap vs.
+ * the correct heap" at the first step where they differ. Code runs in the
+ * Pyodide worker; only test names, reason codes and messages go on the
+ * session bus (tests_run), never the code.
  */
-const STARTER = `def sift_down(a, i, n):
-    """Move a[i] down until the subtree rooted at i (within a[:n]) is a max-heap."""
-    pass
-
-
-def build_heap(a):
-    """Turn a into a max-heap."""
-    pass
-
-
-def heapsort(a):
-    """Sort a in place, smallest first."""
-    pass
-`;
-
 const TYPING_EVENT_MS = 500;
 
 interface Trace {
@@ -43,10 +32,14 @@ interface Trace {
 const diffIndexes = (a?: number[] | null, b?: number[] | null) =>
   a && b ? a.map((v, i) => (v !== b[i] ? i : -1)).filter((i) => i >= 0) : [];
 
-export function CodeWorkspace({ sessionId }: { sessionId: string }) {
-  const { bus } = useSession(sessionId);
+export function CodeWorkspace({ sessionId, problem }: { sessionId: string; problem: CodeProblem }) {
+  const { bus, events } = useSession(sessionId);
+  const tutorProblem = useMemo<TutorProblem>(
+    () => ({ id: problem.topicId, latex: problem.prompt, forbidden: problem.forbidden, opening: problem.opening }),
+    [problem],
+  );
   const runner = useMemo(() => new PythonRunner(), []);
-  const [code, setCode] = useState(STARTER);
+  const [code, setCode] = useState(problem.starter);
   const [status, setStatus] = useState<"idle" | "loading" | "running">("loading");
   const [outcomes, setOutcomes] = useState<TestOutcome[] | null>(null);
   const [trace, setTrace] = useState<Trace | null>(null);
@@ -79,11 +72,11 @@ export function CodeWorkspace({ sessionId }: { sessionId: string }) {
     setTrace(null);
     const run = ++runCount.current;
     try {
-      const results = parseOutcomes(await runner.call(HEAPSORT_HARNESS_URL, "run_checks", [code]));
+      const results = parseOutcomes(await runner.call(problem.harnessUrl, "run_checks", [code]), Object.keys(problem.reasonCodes));
       setOutcomes(results);
       bus.emit("tests_run", { run, outcomes: results.map(({ name, passed, reasonCode, message }) => ({ name, passed, reasonCode, message })) });
-      if (results.some((o) => !o.passed)) {
-        const t = JSON.parse(await runner.call(HEAPSORT_HARNESS_URL, "trace_compare", [code])) as Trace;
+      if (problem.trace && results.some((o) => !o.passed)) {
+        const t = JSON.parse(await runner.call(problem.harnessUrl, "trace_compare", [code])) as Trace;
         setTrace(t);
       }
     } catch (e) {
@@ -105,7 +98,7 @@ export function CodeWorkspace({ sessionId }: { sessionId: string }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
       <div className="min-w-0 space-y-2">
         <p className="text-sm text-muted">
-          Write {HEAPSORT_REQUIRED_FUNCTIONS.join(", ")} in Python. No <code>sorted()</code>, <code>.sort()</code> or <code>heapq</code>.
+          Write {problem.requiredFunctions.join(", ")} in Python. {problem.rules}
         </p>
         <CodeEditor value={code} onChange={setCode} onTyping={typing} highlightLine={trace?.line ?? null} />
         <div className="flex items-center gap-2">
@@ -137,7 +130,7 @@ export function CodeWorkspace({ sessionId }: { sessionId: string }) {
             </ul>
           </div>
         )}
-        {trace && trace.step !== null && trace.yours && trace.correct && (
+        {problem.trace?.view === "heap" && trace && trace.step !== null && trace.yours && trace.correct && (
           <div className="space-y-2">
             <p className="text-sm">
               Your array first differs from a correct heapsort at step {trace.step}
@@ -150,6 +143,9 @@ export function CodeWorkspace({ sessionId }: { sessionId: string }) {
           </div>
         )}
       </section>
+      <div className="lg:col-start-2">
+        <TutorPanel bus={bus} events={events} problem={tutorProblem} subject="algorithms" />
+      </div>
     </div>
   );
 }
