@@ -1,0 +1,11 @@
+{
+  "topicId": "heapsort",
+  "mistakes": [
+    { "reasonCode": "heap_child_index", "skillId": "heap-indexing" },
+    { "reasonCode": "heap_left_only", "skillId": "sift-down" },
+    { "reasonCode": "heap_sift_stops_early", "skillId": "sift-down" },
+    { "reasonCode": "heap_build_start", "skillId": "build-heap" },
+    { "reasonCode": "heap_boundary_off_by_one", "skillId": "extract-loop" },
+    { "reasonCode": "too_slow", "skillId": "complexity" }
+  ]
+}

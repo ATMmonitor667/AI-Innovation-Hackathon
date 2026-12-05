@@ -1,0 +1,11 @@
+{
+  "topicId": "heapsort",
+  "prerequisites": ["arrays", "binary-trees"],
+  "skills": [
+    { "id": "heap-indexing", "name": "Map tree positions to array indexes" },
+    { "id": "sift-down", "name": "Sift a node down to restore the heap" },
+    { "id": "build-heap", "name": "Build a max-heap from an array" },
+    { "id": "extract-loop", "name": "Swap the max out and shrink the heap" },
+    { "id": "complexity", "name": "Explain and achieve O(n log n)" }
+  ]
+}

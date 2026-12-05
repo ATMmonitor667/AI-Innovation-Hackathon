@@ -1,0 +1,34 @@
+{
+  "id": "dsa",
+  "name": "Algorithms and Data Structures (sample course)",
+  "subject": "algorithms",
+  "units": [
+    {
+      "id": "sorting",
+      "name": "Sorting",
+      "topics": [
+        { "id": "heapsort", "name": "Heapsort", "built": true },
+        { "id": "merge-sort", "name": "Merge sort", "built": false },
+        { "id": "quicksort", "name": "Quicksort", "built": false }
+      ]
+    },
+    {
+      "id": "data-structures",
+      "name": "Data Structures",
+      "topics": [
+        { "id": "priority-queues", "name": "Heaps and priority queues", "built": false },
+        { "id": "hashing", "name": "Hash tables", "built": false },
+        { "id": "bst", "name": "Binary search trees", "built": false }
+      ]
+    },
+    {
+      "id": "graphs",
+      "name": "Graphs",
+      "topics": [
+        { "id": "bfs-dfs", "name": "BFS and DFS", "built": false },
+        { "id": "shortest-paths", "name": "Shortest paths", "built": false },
+        { "id": "dynamic-programming", "name": "Dynamic programming", "built": false }
+      ]
+    }
+  ]
+}

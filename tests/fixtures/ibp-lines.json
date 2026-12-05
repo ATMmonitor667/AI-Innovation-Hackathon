@@ -1,0 +1,13 @@
+{
+  "_note": "Seed fixtures. Expand to 20+ labelled lines before the event (see plan: Tests and evidence).",
+  "problem": "\\int x e^{2x}\\,dx",
+  "cases": [
+    { "line": "u = x,\\ dv = e^{2x}\\,dx", "expect": "verified" },
+    { "line": "du = dx,\\ v = \\tfrac12 e^{2x}", "expect": "verified" },
+    { "line": "= \\tfrac12 x e^{2x} - \\int \\tfrac12 e^{2x}\\,dx", "expect": "verified" },
+    { "line": "= \\tfrac12 x e^{2x} + \\int \\tfrac12 e^{2x}\\,dx", "expect": "needs-revision", "reasonCode": "ibp_sign" },
+    { "line": "du = dx,\\ v = 2 e^{2x}", "expect": "needs-revision", "reasonCode": "ibp_v" },
+    { "line": "= \\tfrac12 x e^{2x} - \\tfrac14 e^{2x}", "expect": "needs-revision", "reasonCode": "ibp_missing_constant" },
+    { "line": "= \\tfrac12 x e^{2x} - \\tfrac14 e^{2x} + C", "expect": "verified" }
+  ]
+}
