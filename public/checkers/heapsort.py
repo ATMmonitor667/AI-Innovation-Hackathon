@@ -12,6 +12,7 @@ import ast
 import json
 import math
 import random
+import sys
 
 
 class _Budget(Exception):
@@ -259,7 +260,66 @@ def run_checks(source):
     return json.dumps(results)
 
 
-if __name__ == "__main__":
-    import sys
+# ---------- heap tracer (M5.2): your heap vs. the correct heap ----------
 
+TRACE_INPUT = [4, 10, 3, 5, 1, 8, 7, 2, 9, 6]
+
+
+class _Traced(list):
+    """A list that records a snapshot after every completed change, with the student's line number."""
+
+    def __init__(self, data, log):
+        super().__init__(data)
+        self._log = log
+        self._counts = sorted(data)
+
+    def __setitem__(self, i, v):
+        super().__setitem__(i, v)
+        if sorted(self) != self._counts:
+            return  # halfway through a swap
+        frame = sys._getframe(1)
+        line = frame.f_lineno if frame.f_code.co_filename == "student.py" else None
+        snap = list(self)
+        if not self._log or self._log[-1][0] != snap:
+            self._log.append((snap, line))
+
+
+def _trace(sort_fn, data):
+    log = [(list(data), None)]
+    sort_fn(_Traced(data, log))
+    return log
+
+
+def trace_reference(data=None):
+    """Snapshots of a correct heapsort, for the lesson animation."""
+    data = list(TRACE_INPUT if data is None else data)
+
+    def ref(a):
+        _ref_build_heap(a)
+        for end in range(len(a) - 1, 0, -1):
+            a[0], a[end] = a[end], a[0]
+            _ref_sift_down(a, 0, end)
+
+    return json.dumps([snap for snap, _ in _trace(ref, data)])
+
+
+def trace_compare(source, data=None):
+    """The first step where the student's array differs from a correct heapsort's."""
+    data = list(TRACE_INPUT if data is None else data)
+    ref = json.loads(trace_reference(data))
+    try:
+        ns = _fresh(source)
+        mine = _trace(ns["heapsort"], data)
+    except Exception as e:
+        return json.dumps({"error": type(e).__name__ + ": " + str(e)})
+    for k in range(max(len(mine), len(ref))):
+        a = mine[k][0] if k < len(mine) else None
+        b = ref[k] if k < len(ref) else None
+        if a != b:
+            prev = ref[k - 1] if k > 0 else data
+            return json.dumps({"step": k, "previous": prev, "yours": a, "correct": b, "line": mine[k][1] if k < len(mine) else None, "input": data})
+    return json.dumps({"step": None, "input": data})
+
+
+if __name__ == "__main__" and len(sys.argv) > 1:
     print(run_checks(open(sys.argv[1]).read()))

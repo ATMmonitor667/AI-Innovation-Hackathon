@@ -1,0 +1,69 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { MathPad } from "@/components/pad/MathPad";
+import { Tex } from "@/components/pad/Tex";
+import { TutorPanel } from "@/components/tutor/TutorPanel";
+import { ProblemGenerator, type GeneratedProblem } from "@/lib/generator/ibp";
+import { useSession } from "@/lib/session/use-session";
+import type { TutorProblem } from "@/lib/tutor/controller";
+
+/**
+ * Calc II Practice: the pad and the tutor on one session bus. Starts with a
+ * sibling of the lesson example, then generated problems. The answer is only
+ * used by the tutor's leak check; it is never shown.
+ */
+const SIBLING: GeneratedProblem = {
+  id: "sibling",
+  skillIds: [],
+  latex: "\\int x e^{3x}\\,dx",
+  integrandLatex: "xe^{3x}",
+  answerLatex: "\\frac{1}{3}xe^{3x}-\\frac{1}{9}e^{3x}+C",
+  mode: "practice",
+  template: "x^n e^ax",
+};
+
+const toTutor = (p: GeneratedProblem): TutorProblem => ({ id: p.id, latex: p.latex, forbidden: [p.answerLatex.replace(/\+C$/, "")] });
+
+export function PracticeWorkspace({ sessionId, onReplay }: { sessionId: string; onReplay?: () => void }) {
+  const { bus, events } = useSession(sessionId);
+  const generator = useMemo(() => new ProblemGenerator(hash(sessionId)), [sessionId]);
+  const [problem, setProblem] = useState<GeneratedProblem>(SIBLING);
+  const [count, setCount] = useState(1);
+
+  const next = () => {
+    setProblem(generator.next());
+    setCount((c) => c + 1);
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="min-w-0 space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">
+            Problem {count}: <Tex latex={problem.latex} />
+          </h2>
+          <button type="button" onClick={next} className="min-h-11 rounded-md border border-line px-3 text-sm">
+            New problem
+          </button>
+        </div>
+        <MathPad key={problem.id} bus={bus} problemLatex={problem.latex} idPrefix={problem.id} />
+      </div>
+      <TutorPanel
+        bus={bus}
+        events={events}
+        problem={toTutor(problem)}
+        onPracticeAction={(a) => {
+          if (a === "next-problem") next();
+          if (a === "replay-lesson") onReplay?.();
+        }}
+      />
+    </div>
+  );
+}
+
+function hash(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
