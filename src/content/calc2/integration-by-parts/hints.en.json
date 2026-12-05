@@ -1,0 +1,20 @@
+{
+  "language": "en",
+  "hints": {
+    "ibp_sign": [
+      "Ask which sign goes in front of the integral.",
+      "Integration by parts subtracts the integral of v du.",
+      "SHOW_CORRECTED_STEP"
+    ],
+    "ibp_v": [
+      "Ask the student to differentiate their v and compare it with dv.",
+      "v must be an antiderivative of the dv part.",
+      "SHOW_CORRECTED_STEP"
+    ],
+    "ibp_du": [
+      "Ask what the derivative of u is.",
+      "du is u' times dx.",
+      "SHOW_CORRECTED_STEP"
+    ]
+  }
+}

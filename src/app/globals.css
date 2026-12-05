@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/* "Quiet science notebook" palette from the Office Hours Live blueprint. */
+:root {
+  --paper: #f7f6f2;
+  --surface: #ffffff;
+  --ink: #18252b;
+  --muted: #52636a;
+  --line: #dfe6e3;
+  --primary: #0b625a;
+  --verified: #146b50;
+  --verified-bg: #e8f5ee;
+  --revise: #8a5420;
+  --revise-bg: #fff3dc;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-primary: var(--primary);
+  --color-verified: var(--verified);
+  --color-verified-bg: var(--verified-bg);
+  --color-revise: var(--revise);
+  --color-revise-bg: var(--revise-bg);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
