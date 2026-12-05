@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "eval:classifier": "node scripts/eval-classifier.mjs",
-    "eval:report": "vitest run --config vitest.eval.config.ts"
+    "eval:report": "vitest run --config vitest.eval.config.ts",
+    "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
     "@cortex-js/compute-engine": "^0.173.0",

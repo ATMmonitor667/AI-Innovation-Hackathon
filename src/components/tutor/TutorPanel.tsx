@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Mode, SessionEvent } from "@/lib/contracts";
-import type { LanguageId } from "@/lib/i18n/languages";
+import { FEATURES } from "@/lib/flags";
+import { LANGUAGES, type LanguageId } from "@/lib/i18n/languages";
 import type { SessionBus } from "@/lib/session/bus";
 import { classifyTurn } from "@/lib/tutor/classifier";
 import type { GroundingSentence } from "@/lib/tutor/context";
@@ -52,9 +53,11 @@ export function TutorPanel({
   bus,
   events,
   problem,
-  language = "en",
+  language: initialLanguage = "en",
   mode = "practice",
+  subject = "calculus",
   grounding,
+  showLanguages = FEATURES.langs,
   onPracticeAction,
 }: {
   bus: SessionBus;
@@ -62,7 +65,10 @@ export function TutorPanel({
   problem: TutorProblem;
   language?: LanguageId;
   mode?: Mode;
+  subject?: "calculus" | "algorithms";
   grounding?: GroundingSentence[];
+  /** Show the English | Español | Français switch (NEXT_PUBLIC_FEATURE_LANGS). */
+  showLanguages?: boolean;
   onPracticeAction?: (action: "next-problem" | "start-test" | "replay-lesson") => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -70,6 +76,7 @@ export function TutorPanel({
   const [voiceOn, setVoiceOn] = useState(false);
   const [liveCaption, setLiveCaption] = useState<string | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [language, setLanguage] = useState<LanguageId>(initialLanguage);
   const languageRef = useRef(language);
   const groundingRef = useRef(grounding);
   const problemRef = useRef(problem);
@@ -90,6 +97,7 @@ export function TutorPanel({
       problem: problemRef.current,
       mode,
       language: () => languageRef.current,
+      subject,
       grounding: () => groundingRef.current ?? [],
       classify: classifyTurn,
       reply: requestTutorReply,
@@ -100,13 +108,25 @@ export function TutorPanel({
       controller.start();
     }
     const timer = setInterval(() => controller.tick(), 1000);
+    // R5.1: the menu and spoken requests both publish language_changed; the
+    // tutor's next turn and the voice session follow it. The pad stays as it is.
+    const offLanguage = bus.subscribe("language_changed", (e) => {
+      const to = e.payload.to;
+      if (to !== "en" && to !== "es" && to !== "fr") return;
+      languageRef.current = to;
+      setLanguage(to);
+      void voiceRef.current?.switchLanguage(to);
+    });
     return () => {
+      offLanguage();
       clearInterval(timer);
       voiceRef.current?.stop();
       voiceRef.current = null;
       controller.dispose();
       controllerRef.current = null;
     };
+    // subject is fixed for a page; the controller is rebuilt only for a new bus or mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bus, mode]);
 
   // A new problem keeps the session (hint counts, solved problems) and resets the rest.
@@ -164,9 +184,24 @@ export function TutorPanel({
 
   return (
     <section className="flex flex-col rounded-xl border border-line bg-surface p-4" aria-label="Tutor">
-      <div className="mb-2 flex items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold">Tutor</h2>
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {showLanguages && (
+            <div role="group" aria-label="Tutor language" className="flex overflow-hidden rounded-lg border border-line">
+              {LANGUAGES.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  aria-pressed={language === l.id}
+                  onClick={() => language !== l.id && bus.emit("language_changed", { from: language, to: l.id, source: "menu" })}
+                  className={`px-2 py-1.5 ${language === l.id ? "bg-primary text-white" : "hover:bg-paper"}`}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+          )}
           <span className="text-muted" aria-live="polite">
             Mic: {STATUS_LABEL[micStatus]}
           </span>

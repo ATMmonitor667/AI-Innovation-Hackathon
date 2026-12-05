@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
-import { isLanguageId, liveModel, tutorLiveConfig } from "@/lib/tutor/live-config";
+import { isLanguageId, liveModel, tutorLiveConfig, VOICE_SESSION_MINUTES } from "@/lib/tutor/live-config";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/voice/token  { language?: "en" | "es" | "fr" }
@@ -9,12 +10,11 @@ import { isLanguageId, liveModel, tutorLiveConfig } from "@/lib/tutor/live-confi
  * locked into the token, so a browser holding it cannot change the system
  * instruction or turn automatic replies back on.
  *
- * TODO(R5.2): rate-limit per browser session before any public deploy.
+ * Rate-limited per browser session and per IP (R5.2).
  */
-const SESSION_MINUTES = 15;
 const START_WITHIN_SECONDS = 60;
 
-export async function POST(request: Request) {
+export const POST = withRateLimit(LIMITS.voiceToken, async (request: Request) => {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return Response.json({ error: "missing_key", message: "GEMINI_API_KEY is not set on the server." }, { status: 503 });
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
 
   const model = liveModel();
   const now = Date.now();
-  const expireTime = new Date(now + SESSION_MINUTES * 60_000).toISOString();
+  const expireTime = new Date(now + VOICE_SESSION_MINUTES * 60_000).toISOString();
 
   try {
     const ai = new GoogleGenAI({ apiKey, httpOptions: { apiVersion: "v1alpha" } });
@@ -48,4 +48,4 @@ export async function POST(request: Request) {
     console.error("[voice/token]", err);
     return Response.json({ error: "token_failed" }, { status: 502 });
   }
-}
+});
