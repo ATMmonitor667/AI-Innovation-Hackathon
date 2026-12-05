@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAP_JSON_SCHEMA, mapPrompt, offlineMap, outlineFromSyllabus, validateMap } from "@/lib/ingest/map-builder";
 import { generateJson, modelClient, PagesInput, SourceInput } from "@/lib/ingest/model";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/map (F1.2)  { courseId, sources, pages, examDate? }  →  { course, mode }
@@ -18,7 +19,7 @@ const Body = z.object({
   examDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const { courseId, sources, pages, examDate } = parsed.data;
@@ -43,3 +44,5 @@ export async function POST(request: Request) {
   }
   return Response.json({ course: { ...offlineMap(outline, sources, pages), examDate }, mode: "outline" });
 }
+
+export const POST = withRateLimit(LIMITS.map, handle);

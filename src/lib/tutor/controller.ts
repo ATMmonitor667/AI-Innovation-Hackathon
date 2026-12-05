@@ -31,6 +31,8 @@ export interface TutorProblem {
   latex: string;
   /** Final answer and corrected-line forms the tutor must never say (leak check). */
   forbidden: string[];
+  /** Opening question used when the model can't be reached (code problems set their own). */
+  opening?: string;
 }
 
 /** A voice session the controller can speak through (R3.1). */
@@ -137,6 +139,12 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
   let voice: VoiceOutput | null = null;
   const voiceQueue: SpokenMeta[] = [];
   let pending: Promise<void>[] = [];
+  /**
+   * A test run that arrived while the student was still typing (R6.1). The gate
+   * stays silent then, as it should; this keeps the result so the tutor can
+   * still ask about it once the typing pause ends, instead of losing it.
+   */
+  let deferredCheck: Trigger | undefined;
 
   function newStats(p: TutorProblem): ProblemStats {
     return { problemId: p.id ?? p.latex, hintsGiven: 0, reasonCodes: [], skills: [], linesFixed: [] };
@@ -224,7 +232,7 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
     const job = opts
       .reply(turn)
       .then((text) => ({ text, fallback: false }))
-      .catch(() => ({ text: fallbackReply(decision.purpose, targetLine?.row, subject), fallback: true }))
+      .catch(() => ({ text: fallbackReply(decision.purpose, targetLine?.row, subject, problem.opening), fallback: true }))
       .then(({ text, fallback }) => publishSpoken(text, meta, "chat", fallback));
     pending.push(job);
   }
@@ -257,7 +265,10 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
       }
     }
     const readingConfirmed = typeof p.readingConfirmed === "boolean" ? p.readingConfirmed : (line?.confirmed ?? true);
-    run({ kind: "check", lineId, readingConfirmed, verdict: verdict.status });
+    const trigger: Trigger = { kind: "check", lineId, readingConfirmed, verdict: verdict.status };
+    if (lineId === CODE_LINE_ID) deferredCheck = undefined; // a newer run replaces a held one
+    const decision = run(trigger);
+    if (lineId === CODE_LINE_ID && decision.action === "stay_silent" && decision.reason === "student_busy") deferredCheck = trigger;
 
     // The checker marks the final answer line; verifying it solves the problem.
     if (verdict.status === "verified" && p.final === true) onSolved();
@@ -410,6 +421,7 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
       lines.clear();
       lastReasonCode = undefined;
       lastVerdict = undefined;
+      deferredCheck = undefined;
       state.hintLevel = 0;
       state.stallOfferedThisProblem = false;
       stats = newStats(next);
@@ -419,6 +431,12 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
 
     tick() {
       state.studentBusy = penDown || now() < typingUntil;
+      if (deferredCheck && !state.studentBusy && !state.studentSpeaking && !state.tutorSpeaking) {
+        const held = deferredCheck;
+        deferredCheck = undefined;
+        run(held);
+        return;
+      }
       const seconds = (now() - lastActivityAt) / 1000;
       // Only ask the gate when an offer is possible, so the log isn't flooded with "stay silent".
       if (seconds < STALL_SECONDS || state.stallOfferedThisProblem || !hasOpenLine()) return;
@@ -461,11 +479,11 @@ export function createTutorController(opts: TutorControllerOptions): TutorContro
 }
 
 /** Used when the tutor model can't be reached: plain, safe, and never a hint beyond pointing at the line. */
-export function fallbackReply(purpose: string, row?: number, subject: "calculus" | "algorithms" = "calculus"): string {
+export function fallbackReply(purpose: string, row?: number, subject: "calculus" | "algorithms" = "calculus", opening?: string): string {
   const line = subject === "algorithms" ? "the failing test" : row ? `line ${row}` : "your last line";
   switch (purpose) {
     case "opening":
-      return subject === "algorithms" ? "Where will you start: building the heap, or the extract loop?" : "Which part will you call u?";
+      return opening ?? (subject === "algorithms" ? "Where will you start: building the heap, or the extract loop?" : "Which part will you call u?");
     case "question_about_line":
     case "next_hint":
       return `Take another look at ${line}. What would you check first?`;

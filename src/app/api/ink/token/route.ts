@@ -1,3 +1,5 @@
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
+
 /**
  * POST /api/ink/token  →  { appToken, strokesSessionId, expiresAt }
  *
@@ -9,7 +11,7 @@
 const MATHPIX_TOKEN_URL = "https://api.mathpix.com/v3/app-tokens";
 const TOKEN_SECONDS = 300;
 
-export async function POST() {
+async function handle() {
   const appId = process.env.MATHPIX_APP_ID;
   const appKey = process.env.MATHPIX_APP_KEY;
   if (!appId || !appKey) return Response.json({ error: "missing_key" }, { status: 503 });
@@ -34,3 +36,5 @@ export async function POST() {
     return Response.json({ error: "token_failed" }, { status: 502 });
   }
 }
+
+export const POST = withRateLimit(LIMITS.inkToken, handle);

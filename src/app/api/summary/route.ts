@@ -2,6 +2,7 @@ import { z } from "zod";
 import { generateJson, modelClient, PagesInput } from "@/lib/ingest/model";
 import { quotedSummary, SUMMARY_JSON_SCHEMA, summaryPrompt, validateSummary } from "@/lib/ingest/summary";
 import { pageMentions } from "@/lib/ingest/support";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 
 /**
  * POST /api/summary (F2.2)  { topicName, pages }  →  TopicSummary
@@ -12,7 +13,7 @@ import { pageMentions } from "@/lib/ingest/support";
  */
 const Body = z.object({ topicName: z.string().min(2).max(120), pages: PagesInput, broadSources: z.array(z.string().max(64)).max(30).default([]) });
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const { topicName, pages, broadSources } = parsed.data;
@@ -29,3 +30,5 @@ export async function POST(request: Request) {
   }
   return Response.json(quotedSummary(topicName, pages, broadSources));
 }
+
+export const POST = withRateLimit(LIMITS.summary, handle);

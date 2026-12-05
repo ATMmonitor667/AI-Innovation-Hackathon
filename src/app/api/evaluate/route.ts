@@ -2,6 +2,7 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { textModel } from "@/lib/tutor/live-config";
 import { buildTestSet, scoreTest } from "@/lib/scoring/ibp-test";
+import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 import {
   FEEDBACK_JSON_SCHEMA,
   acceptModelFeedback,
@@ -29,7 +30,7 @@ const Body = z.object({
   answers: z.record(z.string().max(64), Answer),
 });
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
   const { seed, answers } = parsed.data;
@@ -60,3 +61,5 @@ export async function POST(request: Request) {
   };
   return Response.json(result);
 }
+
+export const POST = withRateLimit(LIMITS.evaluate, handle);

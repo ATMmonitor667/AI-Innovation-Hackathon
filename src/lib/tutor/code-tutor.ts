@@ -1,4 +1,4 @@
-import heapMistakes from "@/content/dsa/heapsort/mistakes.json";
+import { codeSkillForReason } from "@/lib/checker/code/problems";
 
 /**
  * Code tutor helpers (R6.1). A test run in the code editor is turned into the
@@ -19,8 +19,6 @@ export interface TestOutcomeLike {
   message?: string;
 }
 
-const SKILL_FOR_REASON = new Map(heapMistakes.mistakes.map((m) => [m.reasonCode, m.skillId]));
-
 /**
  * The verdict for one test run: the first failing test, or "verified" (and
  * final, which solves the problem) when every test passed. `run` numbers the
@@ -37,7 +35,7 @@ export function verdictFromTestRun(outcomes: TestOutcomeLike[], run: number) {
     revision: run,
     status: "needs-revision" as const,
     reasonCode: failing.reasonCode ?? "unsupported_form",
-    skillId: failing.reasonCode ? SKILL_FOR_REASON.get(failing.reasonCode) : undefined,
+    skillId: codeSkillForReason(failing.reasonCode),
     failingTest: failing.name,
     message: failing.message ?? "",
     source: "tests",

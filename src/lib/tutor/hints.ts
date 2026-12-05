@@ -1,7 +1,7 @@
 import ibpEn from "@/content/calc2/integration-by-parts/hints.en.json";
 import ibpEs from "@/content/calc2/integration-by-parts/hints.es.json";
 import ibpFr from "@/content/calc2/integration-by-parts/hints.fr.json";
-import heapEn from "@/content/dsa/heapsort/hints.en.json";
+import { CODE_PROBLEMS } from "@/lib/checker/code/problems";
 import type { LanguageId } from "@/lib/i18n/languages";
 import type { HintLevel } from "./gate";
 
@@ -23,9 +23,9 @@ export function isShowMarker(hint: string | undefined): boolean {
 type HintFile = { hints: Record<string, string[] | undefined> };
 
 const IBP_HINTS: Record<LanguageId, HintFile> = { en: ibpEn, es: ibpEs, fr: ibpFr };
-// Heapsort hints are English-only for now; other languages fall back to English.
-const HEAP_HINTS: Record<LanguageId, HintFile> = { en: heapEn, es: { hints: {} }, fr: { hints: {} } };
-const TOPICS = [IBP_HINTS, HEAP_HINTS];
+// Code-problem hints are English-only for now; other languages fall back to English.
+const CODE_HINTS: Record<LanguageId, HintFile>[] = Object.values(CODE_PROBLEMS).map((p) => ({ en: { hints: p.hints }, es: { hints: {} }, fr: { hints: {} } }));
+const TOPICS = [IBP_HINTS, ...CODE_HINTS];
 
 /** The vetted hint for a reason code and level, falling back to English when a translation is missing. */
 export function vettedHint(reasonCode: string | undefined, level: HintLevel, language: LanguageId = "en"): string | undefined {

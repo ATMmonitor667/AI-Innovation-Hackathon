@@ -241,6 +241,23 @@ describe("code tutor (R6.1)", () => {
     expect(ofType("tutor_spoke")).toHaveLength(1);
   });
 
+  it("a test run during typing is held, then asked about once typing stops", async () => {
+    const { bus, controller, advance, ofType } = setup({ subject: "algorithms" });
+    bus.emit("typing", { surface: "editor" });
+    bus.emit("tests_run", { outcomes });
+    controller.tick();
+    await controller.idle();
+    expect(ofType("tutor_spoke")).toHaveLength(0);
+
+    advance(TYPING_BUSY_MS + 1);
+    controller.tick();
+    await controller.idle();
+    expect(ofType("tutor_spoke").map((e) => e.payload.purpose)).toEqual(["question_about_line"]);
+    controller.tick();
+    await controller.idle();
+    expect(ofType("tutor_spoke")).toHaveLength(1);
+  });
+
   it("points to the heap comparison at hint level 3", async () => {
     const { bus, controller, reply, ofType } = setup({ subject: "algorithms", intent: "hint_request" });
     bus.emit("tests_run", { outcomes });
@@ -266,7 +283,7 @@ describe("code tutor (R6.1)", () => {
       const levels = (heapHints.hints as Record<string, string[]>)[code];
       expect(levels, code).toHaveLength(3);
       expect(levels[2]).toBe("SHOW_HEAP_DIFF");
-      for (const hint of levels.slice(0, 2)) expect(leaksAnswer(hint, ["2*i+1", "2 * i + 1"]), `${code}: ${hint}`).toBe(false);
+      for (const hint of levels.slice(0, 2)) expect(leaksAnswer(hint, ["2*i+1", "2*i+2", "n // 2 - 1"]), `${code}: ${hint}`).toBe(false);
     }
     for (const m of heapMistakes.mistakes) expect(vettedHint(m.reasonCode, 1)).toBeTruthy();
   });
