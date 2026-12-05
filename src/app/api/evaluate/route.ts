@@ -1,7 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { textModel } from "@/lib/tutor/live-config";
-import { buildTestSet, scoreTest } from "@/lib/scoring/ibp-test";
+import { buildTestSet, DEFAULT_TEST_LEVEL, scoreTest, TEST_LEVELS } from "@/lib/scoring/ibp-test";
 import { LIMITS, withRateLimit } from "@/lib/server/rate-limit";
 import {
   FEEDBACK_JSON_SCHEMA,
@@ -13,9 +13,9 @@ import {
 } from "@/lib/evaluator/feedback";
 
 /**
- * POST /api/evaluate  { seed, answers }  →  { score, feedback }
+ * POST /api/evaluate  { seed, level?, answers }  →  { score, feedback }
  *
- * Scores a submitted Test (P4.1). The set is rebuilt from its seed on the
+ * Scores a submitted Test (P4.1). The set is rebuilt from its seed and level on the
  * server, so answers never travel to the browser. The checker scores every
  * rubric item first; only then is a model asked to phrase one sentence from
  * those results, and nothing it returns can change the score. Without a key,
@@ -27,15 +27,16 @@ const Answer = z.union([
 ]);
 const Body = z.object({
   seed: z.number().int().nonnegative(),
+  level: z.enum(TEST_LEVELS).default(DEFAULT_TEST_LEVEL),
   answers: z.record(z.string().max(64), Answer),
 });
 
 async function handle(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
-  const { seed, answers } = parsed.data;
+  const { seed, level, answers } = parsed.data;
 
-  const set = buildTestSet(seed);
+  const set = buildTestSet(seed, level);
   const score = scoreTest(set, answers);
   const facts = feedbackFacts(set, answers, score);
   let feedback = fallbackFeedback(facts);

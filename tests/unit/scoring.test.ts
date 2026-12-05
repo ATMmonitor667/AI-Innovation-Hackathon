@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../fixtures/test-sheets.json";
 import { contextForProblem } from "@/lib/checker/calculus/ibp";
-import { buildTestSet, publicTestSet, scoreTest, type Method, type QuestionAnswer, type TestQuestion, type TestSet } from "@/lib/scoring/ibp-test";
+import { buildTestSet, publicTestSet, scoreTest, TEST_LEVEL_INFO, type Method, type QuestionAnswer, type TestQuestion, type TestSet } from "@/lib/scoring/ibp-test";
+import { verifyProblem } from "@/lib/generator/ibp";
 import type { GeneratedProblem } from "@/lib/generator/ibp";
 
 /** The fixed questions of the hand-marked sheets, as a TestSet. */
@@ -22,7 +23,7 @@ function fixtureSet(): TestSet {
     };
     return { id: q.id, kind: "ibp", role: q.role as "basic", problem };
   });
-  return { id: "fixture", seed: 0, questions };
+  return { id: "fixture", seed: 0, level: "medium", questions };
 }
 
 function answersFor(sheet: (typeof fixture.sheets)[number]): Record<string, QuestionAnswer> {
@@ -67,5 +68,81 @@ describe("Test scoring (P3.2)", () => {
   it("the public set carries no answers", () => {
     const text = JSON.stringify(publicTestSet(buildTestSet(5)));
     expect(text).not.toContain("answer");
+  });
+});
+
+describe("Test levels", () => {
+  const shape = (set: TestSet) => set.questions.map((q) => (q.kind === "ibp" ? q.role : q.kind));
+  const ibp = (set: TestSet) => set.questions.flatMap((q) => (q.kind === "ibp" ? [q.problem] : []));
+
+  it("Medium is the original Test, and the default", () => {
+    expect(buildTestSet(11, "medium")).toEqual(buildTestSet(11));
+    expect(buildTestSet(11).level).toBe("medium");
+    expect(buildTestSet(11).id).toBe("test-11");
+  });
+
+  it("Easy: one round each, leading coefficient 1, ln x on its own", () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const set = buildTestSet(seed, "easy");
+      expect(shape(set)).toEqual(["basic", "basic", "ln", "which-method"]);
+      for (const p of ibp(set)) {
+        expect(verifyProblem(p), p.latex).toBe(true);
+        expect(p.integrandLatex, p.latex).not.toMatch(/x\^\{\d\}|^\d/);
+      }
+      const wm = set.questions[3];
+      expect(wm.kind === "which-method" && wm.answer).toBe("u-substitution");
+    }
+  });
+
+  it("Hard: five questions, two rounds with larger coefficients, and either method can be right", () => {
+    const answers = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const set = buildTestSet(seed, "hard");
+      expect(shape(set)).toEqual(["two-rounds", "two-rounds", "ln", "definite", "which-method"]);
+      expect(set.questions).toHaveLength(TEST_LEVEL_INFO.hard.questions);
+      const [exp, trig, ln, definite] = ibp(set);
+      for (const p of [exp, trig, ln, definite]) expect(verifyProblem(p), p.latex).toBe(true);
+      expect(exp.integrandLatex).toMatch(/^[23]x\^\{2\}/);
+      expect(trig.integrandLatex).toContain("x^{2}");
+      expect(trig.integrandLatex).toMatch(/\((?:2|3|4)x\)/);
+      expect(ln.integrandLatex).toMatch(/^[23]x\^\{[23]\}\\ln x$/);
+      expect(definite.definite!.upper).toBeGreaterThanOrEqual(2);
+      const wm = set.questions[4];
+      if (wm.kind === "which-method") answers.add(wm.answer);
+    }
+    expect(answers).toEqual(new Set(["u-substitution", "integration-by-parts"]));
+  });
+
+  it("each level is repeatable from its seed, and levels differ", () => {
+    for (const level of ["easy", "hard"] as const) expect(buildTestSet(7, level)).toEqual(buildTestSet(7, level));
+    expect(buildTestSet(7, "easy").id).not.toBe(buildTestSet(7, "hard").id);
+  });
+
+  it("a which-method answer of integration by parts is marked right", () => {
+    let seed = 1;
+    while (true) {
+      const q = buildTestSet(seed, "hard").questions[4];
+      if (q.kind === "which-method" && q.answer === "integration-by-parts") break;
+      seed++;
+    }
+    const set = buildTestSet(seed, "hard");
+    const id = set.questions[4].id;
+    const right = scoreTest(set, { [id]: { method: "integration-by-parts" } }).items.find((i) => i.questionId === id)!;
+    const wrong = scoreTest(set, { [id]: { method: "u-substitution" } }).items.find((i) => i.questionId === id)!;
+    expect([right.earned, wrong.earned]).toEqual([1, 0]);
+  });
+
+  it("possible points: Easy 19, Medium 19, Hard 25", () => {
+    expect(scoreTest(buildTestSet(3, "easy"), {}).possible).toBe(19);
+    expect(scoreTest(buildTestSet(3, "medium"), {}).possible).toBe(19);
+    expect(scoreTest(buildTestSet(3, "hard"), {}).possible).toBe(25);
+  });
+
+  it("the public set carries the level and no answers at every level", () => {
+    for (const level of ["easy", "hard"] as const) {
+      const pub = publicTestSet(buildTestSet(9, level));
+      expect(pub.level).toBe(level);
+      expect(JSON.stringify(pub)).not.toContain("answer");
+    }
   });
 });

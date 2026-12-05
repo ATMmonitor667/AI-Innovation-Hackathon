@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { LessonPlayer } from "@/components/lesson/LessonPlayer";
+import { HeapsortStoryVideo, IbpStoryVideo } from "@/components/lesson/story/StoryVideos";
 import { OutsideLinks } from "@/components/lesson/OutsideLinks";
 import { TopicSummaryView } from "@/components/lesson/TopicSummaryView";
 import { WarmUp } from "@/components/lesson/WarmUp";
@@ -11,7 +11,7 @@ import { TopicNav } from "@/components/ui/TopicNav";
 import { builtTopics, findTopic } from "@/lib/content";
 import { getSampleSummary } from "@/lib/ingest/sample-cached";
 import { beatForSkill } from "@/lib/evaluator/feedback";
-import { IBP_LESSON, verifyLessonExample } from "@/lib/lesson/ibp-script";
+import { verifyLessonExample } from "@/lib/lesson/ibp-script";
 import skills from "@/content/calc2/integration-by-parts/skills.json";
 
 export async function generateStaticParams() {
@@ -34,6 +34,8 @@ async function WatchContent({ params }: Pick<PageProps<"/courses/[courseId]/[top
   if (!found) notFound();
   const isCode = found.course.subject === "algorithms";
   const isIbp = topicId === "integration-by-parts";
+  const isHeapsort = topicId === "heapsort";
+  const practiceHref = `/courses/${courseId}/${topicId}/practice`;
   const summary = await getSampleSummary(courseId, found.topic.name);
 
   return (
@@ -43,10 +45,12 @@ async function WatchContent({ params }: Pick<PageProps<"/courses/[courseId]/[top
       <div className="grid gap-4" data-subject={isCode ? "code" : "math"}>
         {isIbp && <WarmUp topicId={topicId} />}
         {isIbp ? (
-          <LessonPlayer beats={IBP_LESSON} verified={verifyLessonExample()} />
+          <IbpStoryVideo practiceHref={practiceHref} checked={verifyLessonExample()} />
+        ) : isHeapsort ? (
+          <HeapsortStoryVideo practiceHref={practiceHref} />
         ) : (
-          <Placeholder title="Lesson player">
-            <p>{isCode ? "TODO(M5.2): the heap animation from a traced run of a correct heapsort." : "Lessons are built for integration by parts only."}</p>
+          <Placeholder title="Lesson video">
+            <p>Lesson videos are built for integration by parts and heapsort so far.</p>
           </Placeholder>
         )}
 

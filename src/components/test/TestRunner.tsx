@@ -6,37 +6,41 @@ import { Tex } from "@/components/pad/Tex";
 import { StudyLoading } from "@/components/ui/Shell";
 import type { EvaluationResult } from "@/lib/evaluator/feedback";
 import type { PadController, PadRow } from "@/lib/pad/pad-controller";
-import type { Method, QuestionAnswer } from "@/lib/scoring/ibp-test";
+import { DEFAULT_TEST_LEVEL, TEST_LEVEL_INFO, TEST_LEVELS, type Method, type QuestionAnswer, type TestLevel } from "@/lib/scoring/ibp-test";
 import { useSession } from "@/lib/session/use-session";
 import type { TopicAttempts } from "@/lib/study/plan";
 import { saveAttempt, saveTeachBack } from "@/lib/study/store";
 import { teachBackReply } from "@/lib/study/warmup";
+import { downloadExamPdf } from "./exam-pdf";
 import { ResultView } from "./ResultView";
 
 /**
- * Integration-by-parts Test (F3.2). Teach-back first (skippable), then four
- * fresh questions on the pad with the tutor and hints off and no per-line
- * labels; then a review of how every line was read, so a misread is caught
- * before submitting. Scoring happens on the server; first and latest
- * attempts are kept.
+ * Integration-by-parts Test (F3.2). Teach-back first (skippable), then a
+ * choice of level (Easy, Medium or Hard), then fresh questions on the pad
+ * with the tutor and hints off and no per-line labels; then a review of how
+ * every line was read, so a misread is caught before submitting. The set can
+ * be downloaded as a printable PDF. Scoring happens on the server; first and
+ * latest attempts are kept.
  */
 type PublicQuestion = { id: string; kind: "ibp"; role: string; latex: string } | { id: string; kind: "which-method"; latex: string; choices: Method[] };
 interface LoadedSet {
   seed: number;
+  level: TestLevel;
   set: { id: string; questions: PublicQuestion[] };
 }
 
 const TOPIC_ID = "integration-by-parts";
 
-export function TestRunner() {
-  const [stage, setStage] = useState<"teach-back" | "loading" | "test" | "error">("teach-back");
+export function TestRunner({ topicName, courseName }: { topicName: string; courseName: string }) {
+  const [stage, setStage] = useState<"teach-back" | "choose-level" | "loading" | "test" | "error">("teach-back");
+  const [level, setLevel] = useState<TestLevel>(DEFAULT_TEST_LEVEL);
   const [loaded, setLoaded] = useState<LoadedSet | null>(null);
   const [round, setRound] = useState(0);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (chosen: TestLevel) => {
     setStage("loading");
     try {
-      const r = await fetch("/api/test-set", { method: "POST" });
+      const r = await fetch("/api/test-set", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ level: chosen }) });
       if (!r.ok) throw new Error();
       setLoaded(await r.json());
       setRound((n) => n + 1);
@@ -45,19 +49,60 @@ export function TestRunner() {
       setStage("error");
     }
   }, []);
+  const chooseLevel = useCallback(() => setStage("choose-level"), []);
 
-  if (stage === "teach-back") return <TeachBack onDone={start} />;
-  if (stage === "loading") return <StudyLoading>Making a fresh Test…</StudyLoading>;
+  if (stage === "teach-back") return <TeachBack onDone={chooseLevel} />;
+  if (stage === "choose-level") return <LevelPicker level={level} onChange={setLevel} onStart={() => start(level)} />;
+  if (stage === "loading") return <StudyLoading>Making a fresh {TEST_LEVEL_INFO[level].label} Test…</StudyLoading>;
   if (stage === "error" || !loaded)
     return (
       <p className="text-sm">
         The Test couldn&apos;t be loaded.{" "}
-        <button type="button" className="underline" onClick={start}>
+        <button type="button" className="underline" onClick={() => start(level)}>
           Try again
         </button>
       </p>
     );
-  return <TestSheet key={`${loaded.seed}-${round}`} loaded={loaded} onRetake={start} />;
+  return (
+    <section aria-label={`${topicName} test, ${courseName}`}>
+      <TestSheet key={`${loaded.seed}-${round}`} loaded={loaded} topicName={topicName} courseName={courseName} onRetake={chooseLevel} />
+    </section>
+  );
+}
+
+function LevelPicker({ level, onChange, onStart }: { level: TestLevel; onChange: (level: TestLevel) => void; onStart: () => void }) {
+  return (
+    <section aria-labelledby="choose-level" className="study-surface p-5">
+      <h2 id="choose-level" className="mb-1 text-base font-semibold">
+        Choose a level
+      </h2>
+      <p className="mb-4 text-sm text-muted">Every level is marked the same way, one point per step. You can download any Test as a PDF once it starts.</p>
+      <fieldset className="grid gap-3 sm:grid-cols-3">
+        <legend className="sr-only">Test level</legend>
+        {TEST_LEVELS.map((id) => {
+          const info = TEST_LEVEL_INFO[id];
+          const selected = level === id;
+          return (
+            <label
+              key={id}
+              data-level={id}
+              className={`flex cursor-pointer flex-col gap-1 rounded-lg border-2 p-4 text-sm ${selected ? "border-primary bg-verified-bg" : "border-line hover:border-muted"}`}
+            >
+              <span className="flex items-center gap-2">
+                <input type="radio" name="test-level" value={id} checked={selected} onChange={() => onChange(id)} />
+                <span className="text-base font-semibold">{info.label}</span>
+                <span className="ml-auto text-xs text-muted">{info.questions} questions</span>
+              </span>
+              <span className="text-muted">{info.summary}</span>
+            </label>
+          );
+        })}
+      </fieldset>
+      <button type="button" className="mt-4 min-h-11 rounded-md bg-primary px-4 text-white" onClick={onStart}>
+        Start the {TEST_LEVEL_INFO[level].label} Test
+      </button>
+    </section>
+  );
 }
 
 function TeachBack({ onDone }: { onDone: () => void }) {
@@ -75,7 +120,7 @@ function TeachBack({ onDone }: { onDone: () => void }) {
           {reply.covered.length > 0 && <p>You covered: {reply.covered.join("; ")}.</p>}
           {reply.missing.length > 0 && <p className="text-muted">Worth remembering too: {reply.missing.join("; ")}.</p>}
           <button type="button" className="min-h-11 rounded-md bg-primary px-4 text-white" onClick={onDone}>
-            Start the Test
+            Choose a level
           </button>
         </div>
       ) : (
@@ -128,14 +173,27 @@ function usePadsChanged(pads: Record<string, PadController>) {
   }, [pads]);
 }
 
-function TestSheet({ loaded, onRetake }: { loaded: LoadedSet; onRetake: () => void }) {
+function TestSheet({ loaded, topicName, courseName, onRetake }: { loaded: LoadedSet; topicName: string; courseName?: string; onRetake: () => void }) {
   const { bus } = useSession(`test-${loaded.seed}`);
   const [pads, setPads] = useState<Record<string, PadController>>({});
   const [methods, setMethods] = useState<Record<string, Method>>({});
   const [phase, setPhase] = useState<"answering" | "review" | "submitting" | "done">("answering");
   const [result, setResult] = useState<{ evaluation: EvaluationResult; attempts: TopicAttempts } | null>(null);
   const [error, setError] = useState("");
+  const [pdfState, setPdfState] = useState<"idle" | "making" | "failed">("idle");
   const reviewRef = useRef<HTMLElement>(null);
+  const levelLabel = TEST_LEVEL_INFO[loaded.level].label;
+
+  const downloadPdf = async () => {
+    setPdfState("making");
+    try {
+      await downloadExamPdf({ topicName, courseName, level: loaded.level, questions: loaded.set.questions });
+      setPdfState("idle");
+    } catch (err) {
+      console.error("[exam-pdf]", err);
+      setPdfState("failed");
+    }
+  };
 
   const onReady = useCallback((id: string, pad: PadController) => setPads((p) => (p[id] === pad ? p : { ...p, [id]: pad })), []);
 
@@ -152,12 +210,13 @@ function TestSheet({ loaded, onRetake }: { loaded: LoadedSet; onRetake: () => vo
       if (q.kind === "which-method" && methods[q.id]) answers[q.id] = { method: methods[q.id] };
     }
     try {
-      const r = await fetch("/api/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seed: loaded.seed, answers }) });
+      const r = await fetch("/api/evaluate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ seed: loaded.seed, level: loaded.level, answers }) });
       if (!r.ok) throw new Error();
       const evaluation = (await r.json()) as EvaluationResult;
       const attempts = await saveAttempt(TOPIC_ID, {
         at: new Date().toISOString(),
         seed: loaded.seed,
+        level: loaded.level,
         earned: evaluation.score.earned,
         possible: evaluation.score.possible,
         questions: loaded.set.questions.length,
@@ -173,14 +232,32 @@ function TestSheet({ loaded, onRetake }: { loaded: LoadedSet; onRetake: () => vo
 
   if (phase === "done" && result) {
     const lines = Object.fromEntries(Object.values(pads).flatMap((p) => p.getRows().map((r) => [r.id, r.latex])));
-    return <ResultView evaluation={result.evaluation} attempts={result.attempts} lines={lines} onRetake={onRetake} />;
+    return <ResultView evaluation={result.evaluation} attempts={result.attempts} level={loaded.level} lines={lines} onRetake={onRetake} />;
   }
 
   return (
     <div className="space-y-6">
-      <p className="text-sm text-muted">
-        {loaded.set.questions.length} questions. One step per line. The tutor and hints are off; nothing is marked until you submit.
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="rounded-full bg-verified-bg px-3 py-1 text-sm font-semibold text-verified" data-testid="test-level">
+          {levelLabel}
+        </span>
+        <p className="flex-1 text-sm text-muted">
+          {loaded.set.questions.length} questions. One step per line. The tutor and hints are off; nothing is marked until you submit.
+        </p>
+        <button
+          type="button"
+          onClick={downloadPdf}
+          disabled={pdfState === "making"}
+          className="min-h-11 rounded-md border border-line bg-white px-4 text-sm hover:bg-paper disabled:opacity-60"
+        >
+          {pdfState === "making" ? "Making the PDF…" : "Download PDF"}
+        </button>
+      </div>
+      {pdfState === "failed" && (
+        <p role="alert" className="text-sm text-rose-700">
+          The PDF couldn&apos;t be made. Try again, or print this page instead.
+        </p>
+      )}
       {phase !== "answering" && (
         <ReviewPanel ref={reviewRef} questions={loaded.set.questions} pads={pads} methods={methods} busy={phase === "submitting"} error={error} onBack={() => setPhase("answering")} onSubmit={submit} />
       )}

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Mode, SessionEvent } from "@/lib/contracts";
-import { FEATURES } from "@/lib/flags";
 import { LANGUAGES, type LanguageId } from "@/lib/i18n/languages";
+import { getStudyLanguage, setStudyLanguage, subscribeStudyLanguage } from "@/lib/i18n/study-language";
 import type { SessionBus } from "@/lib/session/bus";
 import { classifyTurn } from "@/lib/tutor/classifier";
 import type { GroundingSentence } from "@/lib/tutor/context";
@@ -57,7 +57,7 @@ export function TutorPanel({
   mode = "practice",
   subject = "calculus",
   grounding,
-  showLanguages = FEATURES.langs,
+  showLanguages = true,
   onPracticeAction,
 }: {
   bus: SessionBus;
@@ -67,7 +67,7 @@ export function TutorPanel({
   mode?: Mode;
   subject?: "calculus" | "algorithms";
   grounding?: GroundingSentence[];
-  /** Show the English | Español | Français switch (NEXT_PUBLIC_FEATURE_LANGS). */
+  /** Show the English | Español | Français switch. On by default now that the study language is a setting. */
   showLanguages?: boolean;
   onPracticeAction?: (action: "next-problem" | "start-test" | "replay-lesson") => void;
 }) {
@@ -92,6 +92,10 @@ export function TutorPanel({
   }, [language, grounding]);
 
   useEffect(() => {
+    // The study language chosen before the lesson video (or earlier here) is
+    // where the tutor starts, so its first message is already in that language.
+    const stored = getStudyLanguage();
+    if (stored) languageRef.current = stored;
     const controller = createTutorController({
       bus,
       problem: problemRef.current,
@@ -115,10 +119,22 @@ export function TutorPanel({
       if (to !== "en" && to !== "es" && to !== "fr") return;
       languageRef.current = to;
       setLanguage(to);
+      setStudyLanguage(to);
       void voiceRef.current?.switchLanguage(to);
+    });
+    // Bring the panel's own state in line with the stored choice, and follow
+    // it if it changes elsewhere (the video's language picker, another tab).
+    const follow = (to: LanguageId | null) => {
+      if (to && to !== language) bus.emit("language_changed", { from: language, to, source: "settings" });
+    };
+    follow(stored);
+    const offStored = subscribeStudyLanguage(() => {
+      const to = getStudyLanguage();
+      if (to && to !== languageRef.current) bus.emit("language_changed", { from: languageRef.current, to, source: "settings" });
     });
     return () => {
       offLanguage();
+      offStored();
       clearInterval(timer);
       voiceRef.current?.stop();
       voiceRef.current = null;

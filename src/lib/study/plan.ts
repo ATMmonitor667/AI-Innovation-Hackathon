@@ -1,4 +1,5 @@
 import type { Course, Topic } from "@/lib/contracts";
+import type { TestLevel } from "@/lib/scoring/ibp-test";
 
 /**
  * The student's edits to a course map (F2.1), their Test attempts (F3.2) and
@@ -53,6 +54,8 @@ export function setOnExam(edits: CourseEdits, topicId: string, onExam: boolean):
 export interface Attempt {
   at: string;
   seed: number;
+  /** Test level; attempts saved before levels existed were Medium. */
+  level?: TestLevel;
   earned: number;
   possible: number;
   questions: number;
