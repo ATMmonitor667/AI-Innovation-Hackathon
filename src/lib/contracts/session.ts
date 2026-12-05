@@ -52,6 +52,8 @@ export const SessionEvent = z.object({
     "check_requested",
     "verdict",
     "transcript_final",
+    "speech_started",
+    "speech_stopped",
     "gate_decision",
     "tutor_spoke",
     "tutor_interrupted",
@@ -59,6 +61,9 @@ export const SessionEvent = z.object({
     "language_changed",
     "tests_run",
     "test_submitted",
+    "problem_started",
+    "problem_solved",
+    "practice_complete",
   ]),
   payload: z.record(z.string(), z.unknown()),
 });
@@ -69,3 +74,4 @@ export type Verdict = z.infer<typeof Verdict>;
 export type RubricItem = z.infer<typeof RubricItem>;
 export type Mode = z.infer<typeof Mode>;
 export type SessionEvent = z.infer<typeof SessionEvent>;
+export type SessionEventType = SessionEvent["type"];

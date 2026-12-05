@@ -34,7 +34,7 @@ Requires Node.js 20.9 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your keys
+cp .env.example .env.local   # then add your keys and model names
 npm run dev                  # http://localhost:3000
 ```
 
@@ -45,6 +45,7 @@ npm run dev                  # http://localhost:3000
 | `npm run typecheck` | Generate route types, then `tsc --noEmit` |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit tests (`tests/unit`) |
+| `npm run eval:classifier` | Turn-classifier accuracy on 30 labelled messages (needs the dev server and a key) |
 
 ## Project map
 
@@ -56,7 +57,10 @@ src/app/                       Pages and API routes
   courses/[courseId]/[topicId]/{watch,practice,test}/
   dashboard/                   Study plan: coverage apart from performance
   api/{ingest,map,lesson,links,evaluate}/   Server routes (stubs)
-  api/voice/token, api/ink/token            Short-lived credentials (stubs)
+  api/voice/token, api/ink/token            Short-lived credentials
+  api/transcribe               Student speech -> text (the tutor never hears the mic)
+  api/tutor, api/classify      Chat tutor reply; intent of each student turn
+  dev/session, dev/voice, dev/tutor   Dev-only checks: event log, voice spike, tutor (chat, voice, Practice flow)
 src/components/                map, lesson, pad, editor, tutor, test, dashboard
 src/lib/contracts/             Zod schemas: course, skills, lines, verdicts, events
 src/lib/tutor/                 Response Gate, tutor context, classifier, observer,
@@ -65,7 +69,7 @@ src/lib/checker/calculus/      Integration-by-parts checker + reason codes
 src/lib/checker/code/          Heapsort checker + reason codes
 src/lib/generator/             New problems with known, verified answers
 src/lib/ingest/                PDF/link reading and the map builder
-src/lib/session/               Browser session storage (IndexedDB)
+src/lib/session/               Event bus and append-only session log (IndexedDB)
 src/lib/i18n/languages.ts      English, Spanish, French (Live API codes)
 src/content/                   Sample courses, skills, mistakes, hints, lesson beats
 tests/unit/                    Gate rules, skill-ID consistency, leak check

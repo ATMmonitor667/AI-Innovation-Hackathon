@@ -13,23 +13,27 @@ export const MAX_HINT_LEVEL = 3;
 
 export type HintLevel = 0 | 1 | 2 | 3;
 
-export type Intent =
-  | "question_to_tutor"
-  | "thinking_aloud"
-  | "self_correction"
-  | "hint_request"
-  | "answer_request"
-  | "check_request"
-  | "frustration"
-  | "off_topic"
-  | "language_change";
+export const INTENTS = [
+  "question_to_tutor",
+  "thinking_aloud",
+  "self_correction",
+  "hint_request",
+  "answer_request",
+  "check_request",
+  "frustration",
+  "off_topic",
+  "language_change",
+] as const;
+
+export type Intent = (typeof INTENTS)[number];
 
 export type Trigger =
   | { kind: "check"; lineId: string; readingConfirmed: boolean; verdict?: VerdictStatus }
   | { kind: "utterance"; intent: Intent; confidence: number; turnEnded: boolean }
   | { kind: "stall"; seconds: number; hasOpenLine: boolean }
   | { kind: "activity" }
-  | { kind: "problem_solved" };
+  | { kind: "problem_solved" }
+  | { kind: "session_start" };
 
 export interface GateState {
   mode: Mode;
@@ -42,6 +46,7 @@ export interface GateState {
 }
 
 export type SpeakPurpose =
+  | "opening"
   | "question_about_line"
   | "ask_to_finish_line"
   | "answer_question"
@@ -135,5 +140,8 @@ export function decide(state: GateState, trigger: Trigger): GateDecision {
 
     case "problem_solved":
       return { action: "speak", purpose: "recap", hintLevel: state.hintLevel };
+
+    case "session_start":
+      return { action: "speak", purpose: "opening", hintLevel: 0 };
   }
 }
