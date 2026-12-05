@@ -1,17 +1,30 @@
+import { z } from "zod";
+import mistakes from "@/content/dsa/heapsort/mistakes.json";
+
 /**
- * Heapsort checker (Algorithms and Data Structures, Practice only for the demo).
- * Correctness comes from running code, never from a model's opinion.
+ * Heapsort checker (P5.1). Correctness comes from running code, never from a
+ * model's opinion. The checks themselves are Python, in
+ * public/checkers/heapsort.py, and run inside Pyodide in a browser worker
+ * (Megabean's sandbox, M5.1) with a hard time limit. Student code never runs
+ * on the app server.
  *
- * 1. Targeted tests: each failing test maps to one reason code.
- * 2. Random tests vs. a reference sort (duplicates, empty, single item).
- * 3. In-between checks: heap property after build phase; sort in place.
- * 4. Growth: count comparisons at n = 1000, 2000, 4000 (n log n vs n^2).
- * 5. Rule checks: forbid sorted() / heapq when the exercise says so.
+ * Worker side:
+ *   const harness = await (await fetch(HEAPSORT_HARNESS_URL)).text();
+ *   pyodide.runPython(harness);
+ *   const json = pyodide.globals.get("run_checks")(studentSource);
+ *   postMessage(parseOutcomes(json));
  *
- * Runs in the browser with Pyodide inside a web worker with a hard time limit,
- * or in Judge0. Untrusted code never runs on the app server.
- * TODO(B): write each targeted test against a known buggy version first.
+ * Order of the outcomes: rule check, targeted tests (each confirmed to fail
+ * only on its own known buggy version, see tests/fixtures/heapsort), random
+ * tests against a reference sort, the heap property after build, and growth
+ * of comparison counts at 1,000, 2,000 and 4,000 items. The tutor talks about
+ * the first failure, so targeted tests come before the general ones.
  */
+export const HEAPSORT_HARNESS_URL = "/checkers/heapsort.py";
+
+/** Python 3.11 on Pyodide; the student must define these. */
+export const HEAPSORT_REQUIRED_FUNCTIONS = ["sift_down(a, i, n)", "build_heap(a)", "heapsort(a)"] as const;
+
 export const HEAPSORT_REASON_CODES = {
   heap_child_index: "child index computed as 2i instead of 2i+1",
   heap_build_start: "build-heap starts from the wrong index",
@@ -25,9 +38,60 @@ export const HEAPSORT_REASON_CODES = {
 
 export type HeapsortReasonCode = keyof typeof HEAPSORT_REASON_CODES;
 
+/** The test names, in the order the harness reports them. */
+export const HEAPSORT_TESTS = [
+  { name: "no built-in sorting", reasonCode: "forbidden_builtin" },
+  { name: "child indexes", reasonCode: "heap_child_index" },
+  { name: "node with only a left child", reasonCode: "heap_left_only" },
+  { name: "sift-down keeps going", reasonCode: "heap_sift_stops_early" },
+  { name: "build-heap start index", reasonCode: "heap_build_start" },
+  { name: "shrinking heap boundary", reasonCode: "heap_boundary_off_by_one" },
+  { name: "sorts in place", reasonCode: "heap_not_in_place" },
+  { name: "random arrays", reasonCode: undefined },
+  { name: "heap property after build", reasonCode: undefined },
+  { name: "n log n comparisons", reasonCode: "too_slow" },
+] as const satisfies readonly { name: string; reasonCode: HeapsortReasonCode | undefined }[];
+
 export interface TestOutcome {
   name: string;
   passed: boolean;
   reasonCode?: HeapsortReasonCode;
   message: string;
+}
+
+const Outcome = z.object({
+  name: z.string(),
+  passed: z.boolean(),
+  reasonCode: z.enum(Object.keys(HEAPSORT_REASON_CODES) as [HeapsortReasonCode, ...HeapsortReasonCode[]]).optional(),
+  message: z.string(),
+});
+
+/** Parses the harness's JSON. Anything malformed becomes one failing outcome, never a pass. */
+export function parseOutcomes(json: string): TestOutcome[] {
+  try {
+    const parsed = z.array(Outcome).min(1).parse(JSON.parse(json));
+    return parsed;
+  } catch {
+    return [{ name: "checker", passed: false, message: "The checker couldn't read the test results. Run the tests again." }];
+  }
+}
+
+const SKILL_FOR_REASON = new Map(mistakes.mistakes.map((m) => [m.reasonCode, m.skillId]));
+
+export function skillForReason(code: HeapsortReasonCode | undefined): string | undefined {
+  return code ? SKILL_FOR_REASON.get(code) : undefined;
+}
+
+/** Passed and failed counts per skill, for the Test score (heapsort Test is later; Practice uses the first failure). */
+export function outcomesBySkill(outcomes: TestOutcome[]): Record<string, { passed: number; total: number }> {
+  const out: Record<string, { passed: number; total: number }> = {};
+  for (const o of outcomes) {
+    const meta = HEAPSORT_TESTS.find((t) => t.name === o.name);
+    const skill = skillForReason(meta?.reasonCode);
+    if (!skill) continue;
+    const s = (out[skill] ??= { passed: 0, total: 0 });
+    s.total++;
+    if (o.passed) s.passed++;
+  }
+  return out;
 }

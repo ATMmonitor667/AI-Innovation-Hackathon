@@ -31,7 +31,7 @@ Unwanted interruptions per session: **0.0** with the gate, 0.6 for the plain cha
 | Integration-by-parts lines (`tests/fixtures/ibp-lines.json`) give the labelled verdict and reason code | 24 of 24 |
 | Generated problems whose answer verifies (seed 2026) | 50 of 50 |
 | Keyword-fallback classifier on labelled messages (`tests/fixtures/utterances.json`) | 28 of 30 (93%) |
-| Heapsort targeted tests: each fails only on its own buggy version | not built yet (P5.1) |
+| Heapsort targeted tests: each fails only on its own buggy version | 8 of 8; the correct version passes all 10 tests: yes |
 
 Hand-marked Test sheets (`tests/fixtures/test-sheets.json`) are checked by `tests/unit/scoring.test.ts`; the evaluator's 5 sample attempts by `tests/unit/evaluator.test.ts`.
 

@@ -6,6 +6,8 @@
     { "reasonCode": "heap_sift_stops_early", "skillId": "sift-down" },
     { "reasonCode": "heap_build_start", "skillId": "build-heap" },
     { "reasonCode": "heap_boundary_off_by_one", "skillId": "extract-loop" },
+    { "reasonCode": "heap_not_in_place", "skillId": "extract-loop" },
+    { "reasonCode": "forbidden_builtin", "skillId": "build-heap" },
     { "reasonCode": "too_slow", "skillId": "complexity" }
   ]
 }
