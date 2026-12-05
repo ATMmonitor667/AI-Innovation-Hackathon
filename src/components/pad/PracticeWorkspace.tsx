@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { MathPad } from "@/components/pad/MathPad";
 import { Tex } from "@/components/pad/Tex";
@@ -28,7 +29,9 @@ const toTutor = (p: GeneratedProblem): TutorProblem => ({ id: p.id, latex: p.lat
 export function PracticeWorkspace({ sessionId, onReplay }: { sessionId: string; onReplay?: () => void }) {
   const { bus, events } = useSession(sessionId);
   const generator = useMemo(() => new ProblemGenerator(hash(sessionId)), [sessionId]);
-  const [problem, setProblem] = useState<GeneratedProblem>(SIBLING);
+  // "Try one problem" from a Test result arrives with ?skill=<id> (F4.1).
+  const skill = useSearchParams().get("skill");
+  const [problem, setProblem] = useState<GeneratedProblem>(() => (skill ? firstFor(generator, skill) : SIBLING));
   const [count, setCount] = useState(1);
 
   const next = () => {
@@ -60,6 +63,14 @@ export function PracticeWorkspace({ sessionId, onReplay }: { sessionId: string; 
       />
     </div>
   );
+}
+
+function firstFor(generator: ProblemGenerator, skillId: string): GeneratedProblem {
+  try {
+    return generator.next(skillId === "constant-or-bounds" ? { template: "definite" } : { skillId });
+  } catch {
+    return SIBLING;
+  }
 }
 
 function hash(s: string): number {

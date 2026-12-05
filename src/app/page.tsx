@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Placeholder, Shell } from "@/components/ui/Shell";
+import { UploadMaterials } from "@/components/map/UploadMaterials";
+import { Shell } from "@/components/ui/Shell";
 import { COURSES } from "@/lib/content";
 
 export default function Home() {
@@ -11,9 +12,7 @@ export default function Home() {
         practice it with a tutor that checks every step, then prove you can do it on your own.
       </p>
       <div className="mb-8">
-        <Placeholder title="Upload materials (not built yet)">
-          <p>Syllabus, slides, notes, problem sets and open textbook links go here. Each source will show Read, Partly read or Couldn&apos;t read.</p>
-        </Placeholder>
+        <UploadMaterials />
       </div>
       <h2 className="mb-3 text-lg font-semibold">Sample courses</h2>
       <ul className="grid gap-4 sm:grid-cols-2">

@@ -104,8 +104,8 @@ export function fallbackFeedback(facts: FeedbackFacts): Feedback {
   const strength = facts.solidSkills.find((s) => s !== facts.focusSkill);
   const lead = strength ? `You got ${SKILL_NAMES.get(strength)?.toLowerCase()} right, but ` : "";
   const fix = FIX_PHRASE[facts.focusSkill] ?? `review ${facts.focusSkillName?.toLowerCase()}`;
-  const where = facts.focusLines[0] ? ` (see line ${facts.focusLines[0].lineId})` : "";
-  const sentence = `${lead}${lead ? fix : fix[0].toUpperCase() + fix.slice(1)}${where}.`;
+  // The line itself is shown under the sentence, so the sentence doesn't name its internal id.
+  const sentence = `${lead}${lead ? fix : fix[0].toUpperCase() + fix.slice(1)}.`;
   return {
     sentence,
     lineIds: facts.focusLines.slice(0, 1).map((l) => l.lineId),
