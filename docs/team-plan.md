@@ -107,7 +107,7 @@ Read each column as one wave and each row as one person's lane. Each dashed line
 | R0.1 | Rahat | Repo ready: merge `course-cram-scaffold` into `main`; add `.gitattributes` (LF line endings); GitHub Actions running `npm ci`, typecheck, lint, test and build; protect `main`; pull request template; get the Gemini API key | — | Checks pass on `main`, and a test pull request shows them as required | In progress |
 | P0.1 | Pritom | Local setup: Node 20.9 or newer, clone, `npm install`, run tests and the dev server; read the plan's checker and test sections | — | `npm test` and `npm run dev` work on their machine | Not started |
 | M0.1 | Megabean | Local setup, plus a Mathpix account and app keys; find a tablet and stylus for testing and the demo | — | Keys shared privately, never committed; stylus on hand | Not started |
-| F0.1 | Firdosi | Sample course packet: invented Calc II syllabus, integration-by-parts notes and problem set, and an Algorithms syllabus, as PDFs; pick the OpenStax link and one paywalled link | — | Files in `src/content/sample-packet`, reviewed by one teammate | Not started |
+| F0.1 | Firdosi | Sample course packet: invented Calc II syllabus, integration-by-parts notes and problem set, and an Algorithms syllabus, as PDFs; pick the OpenStax link and one paywalled link | — | Files in `src/content/sample-packet`, reviewed by one teammate | In review |
 
 ### How to build Wave 0
 
@@ -164,8 +164,8 @@ P0.1 and M0.1 produce no code.
 | P1.2 | Pritom | Numeric equivalence: `numericallyEqual` and `derivativeOf` with Compute Engine; random points, tolerance, skip undefined points; choose browser or SymPy | R0.1 | 10 unit tests pass, including ln x and trig cases | In review |
 | M1.1 | Megabean | Ink canvas: ruled lines, smooth strokes, each stroke assigned to the line its middle falls on, palm rejection, undo per stroke; strokes saved in `Line.strokes` | R0.1 | Strokes on 3 lines land on the right lines, with a stylus and with a mouse | In progress |
 | M1.2 | Megabean | Recognition spike: `/api/ink/token` issues a short-lived Mathpix token; one line's strokes become LaTeX with a confidence score | M1.1, M0.1 | 10 sample lines read, with the time per line recorded | In progress |
-| F1.1 | Firdosi | Ingest: `/api/ingest` extracts PDF text with page numbers; links are marked Read, Partly read or Couldn't read, with a reason | R0.1, F0.1 | Sample packet ingested; the paywalled link shows Couldn't read and why | Not started |
-| F1.2 | Firdosi | Map builder: `/api/map` turns ingested text into the `Course` schema with citations; uncited topics flagged "Not found in your materials"; built topics use the authored skill lists | F1.1 | Sample packet gives the Calc II map in syllabus order, every topic cited; integration-by-parts skill IDs match `skills.json` | Not started |
+| F1.1 | Firdosi | Ingest: `/api/ingest` extracts PDF text with page numbers; links are marked Read, Partly read or Couldn't read, with a reason | R0.1, F0.1 | Sample packet ingested; the paywalled link shows Couldn't read and why | In review |
+| F1.2 | Firdosi | Map builder: `/api/map` turns ingested text into the `Course` schema with citations; uncited topics flagged "Not found in your materials"; built topics use the authored skill lists | F1.1 | Sample packet gives the Calc II map in syllabus order, every topic cited; integration-by-parts skill IDs match `skills.json` | In progress |
 
 ### How to build Wave 1
 
@@ -245,8 +245,8 @@ Nothing in this wave depends on another lane's work. So merge the lanes that tou
 | M2.2 | Megabean | Handwritten rows: each line read after a 1-second pause, reading shown beside it, confirm or fix, Type instead | M2.1, M1.2 | 4 of 5 neat stylus lines read correctly first time; any misread fixed in one tap | In progress |
 | R2.1 | Rahat | Chat tutor: gate wired to the event bus; tutor context and vetted hints produce a Gemini text reply; transcript panel; hint ladder | R1.1; interface: check results from pad and checker | Scripted session: wrong line gets one question at hint level 1; correct line gets a label only | In review |
 | R2.2 | Rahat | Turn classifier for chat: intent and confidence per message, with 30 labelled messages as an eval | R2.1 | Eval accuracy recorded; target 27 of 30 | In progress |
-| F2.1 | Firdosi | Course map screen: units, topics, citations and source statuses; drag to reorder, rename, mark Not on my exam | F1.2 | Reorder and rename survive a reload; the unreadable link and the uncovered topic both show | Not started |
-| F2.2 | Firdosi | Topic summary: about 250 words from the materials, a source on every sentence, unsourced sentences removed | F1.2 | Integration-by-parts summary cites a page on every sentence; a planted unsupported claim gets removed | Not started |
+| F2.1 | Firdosi | Course map screen: units, topics, citations and source statuses; drag to reorder, rename, mark Not on my exam | F1.2 | Reorder and rename survive a reload; the unreadable link and the uncovered topic both show | In review |
+| F2.2 | Firdosi | Topic summary: about 250 words from the materials, a source on every sentence, unsourced sentences removed | F1.2 | Integration-by-parts summary cites a page on every sentence; a planted unsupported claim gets removed | In progress |
 
 ### How to build Wave 2
 
@@ -330,8 +330,8 @@ Merge the lanes that provide something before the lanes that use it.
 | P3.2 | Pritom | Test sets and scoring: 4-question sets including a "which method?" question; rubric items per skill, tied to check results; scoring function | P2.2 | 3 hand-marked sample answer sheets score the same as the function | In review |
 | M3.1 | Megabean | Lesson player: 6 beats from `lesson.json` with colour-coded u and dv, the moving minus sign, captions, narration, pause, replay and step; the example is verified by the checker first | P2.1 | Full lesson plays; each beat has a skill ID and its own link | In review |
 | M3.2 | Megabean | Pad hardening: tall expressions, insert a line, scratch margin, mouse users offered typing, phones open in typed mode; 30-line handwriting set from 3 writers | M2.2 | Handwriting results recorded; definite-integral limits stay on their own line | In progress |
-| F3.1 | Firdosi | Outside links: real search limited to trusted open sites; each link opened once to confirm; title, site, type, length, one-line reason, date checked | F1.2 | 3 to 5 working links for integration by parts; none typed from model memory | Not started |
-| F3.2 | Firdosi | Test screens: question flow reusing the pad, tutor off, reading review before submit, first and latest attempts saved | M2.2, R1.1; interface: scoring from P3.2 | A 4-question Test can be taken and submitted; review catches a planted misread | Not started |
+| F3.1 | Firdosi | Outside links: real search limited to trusted open sites; each link opened once to confirm; title, site, type, length, one-line reason, date checked | F1.2 | 3 to 5 working links for integration by parts; none typed from model memory | In progress |
+| F3.2 | Firdosi | Test screens: question flow reusing the pad, tutor off, reading review before submit, first and latest attempts saved | M2.2, R1.1; interface: scoring from P3.2 | A 4-question Test can be taken and submitted; review catches a planted misread | In progress |
 
 ### How to build Wave 3
 
@@ -404,8 +404,8 @@ Merge the lanes that provide something before the lanes that use it.
 | P4.2 | Pritom | Evaluation harness and evidence (moved from Rahat's lane): 10 scripted student-bot sessions replayed through the gate and tutor, a leak check on every reply, all fixtures, and a plain-chatbot comparison; one-command report | P3.1, R3.1 | Target under 1 unwanted interruption per session; results table in `docs/evidence.md` | In progress |
 | M4.1 | Megabean | Watch page: lesson, topic summary and outside links together; a link to each beat for Replay | M3.1, F2.2, F3.1 | The Replay link for `apply-sign` opens the assembly beat | In progress |
 | M4.2 | Megabean | Accessibility: keyboard-only typed mode, screen reader announces each check result once, 44 px touch targets, reduced motion respected | M3.2 | A full Practice problem can be done with the keyboard only | In progress |
-| F4.1 | Firdosi | Result screen: score, breakdown by skill, one-sentence fix, Replay that step, Try one problem, Retake | F3.2, P3.2, M3.1; interface: feedback from P4.1 | Each button lands in the right place for a planted sign error | Not started |
-| F4.2 | Firdosi | Dashboard and plan: coverage shown apart from performance, question count behind each score, Needs review under 80%, first and latest attempts, exam date and daily plan | F4.1, F2.1 | Shows 1 of 9 topics assessed, with no single readiness number | Not started |
+| F4.1 | Firdosi | Result screen: score, breakdown by skill, one-sentence fix, Replay that step, Try one problem, Retake | F3.2, P3.2, M3.1; interface: feedback from P4.1 | Each button lands in the right place for a planted sign error | In review |
+| F4.2 | Firdosi | Dashboard and plan: coverage shown apart from performance, question count behind each score, Needs review under 80%, first and latest attempts, exam date and daily plan | F4.1, F2.1 | Shows 1 of 9 topics assessed, with no single readiness number | In review |
 | R4.1 | Rahat | Practice flow: opening line, one stall offer per problem, recap when solved, practice-complete rule and recap card | R3.1, M2.2 | The plan's sample session runs end to end | In progress |
 | R4.2 | Rahat | Grounding and Test lock: concept questions answered from the course materials with their source; Test mode closes the gate and disconnects voice | R3.1, F3.2 | "Why pick u = x?" is answered citing the notes; no audio is possible on Test pages | In progress |
 
@@ -478,8 +478,8 @@ Merge the lanes that provide something before the lanes that use it.
 | M5.2 | Megabean | Heap tracer: a traced run drives the heap animation for the lesson and for "your heap vs. the correct heap" | M5.1, M3.1 | A planted child-index bug shows the first step where the heaps differ | In review |
 | R5.1 | Rahat | Language switching: language instruction, reconnect with a summary if the reply comes back in the wrong language, captions in each language | R3.1; interface: translated hints from P5.2 | English → Spanish → French → English mid-problem with no lost work | In progress |
 | R5.2 | Rahat | Voice hardening: token rate limits, session time caps, reconnect, a test over a phone hotspot to mimic venue wifi | R3.1 | A 10-minute session on a hotspot with no crash | In progress |
-| F5.1 | Firdosi | Algorithms course pages: course map from the sample syllabus and heapsort topic pages | F2.1 | Map shows heapsort as the only built topic | Not started |
-| F5.2 | Firdosi | Warm-up and teach-back: a 2-question prerequisite check before integration by parts; a one-sentence teach-back before the Test | F4.1 | Both appear and both can be skipped | Not started |
+| F5.1 | Firdosi | Algorithms course pages: course map from the sample syllabus and heapsort topic pages | F2.1 | Map shows heapsort as the only built topic | In review |
+| F5.2 | Firdosi | Warm-up and teach-back: a 2-question prerequisite check before integration by parts; a one-sentence teach-back before the Test | F4.1 | Both appear and both can be skipped | In review |
 
 ### How to build Wave 5
 

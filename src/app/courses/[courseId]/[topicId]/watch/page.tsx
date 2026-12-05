@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
+import { OutsideLinks } from "@/components/lesson/OutsideLinks";
+import { TopicSummaryView } from "@/components/lesson/TopicSummaryView";
+import { WarmUp } from "@/components/lesson/WarmUp";
 import { Placeholder, Shell } from "@/components/ui/Shell";
 import { TopicNav } from "@/components/ui/TopicNav";
 import { builtTopics, findTopic } from "@/lib/content";
+import { getSampleSummary } from "@/lib/ingest/sample-cached";
 import { beatForSkill } from "@/lib/evaluator/feedback";
 import { IBP_LESSON, verifyLessonExample } from "@/lib/lesson/ibp-script";
 import skills from "@/content/calc2/integration-by-parts/skills.json";
@@ -18,6 +22,7 @@ export default async function WatchPage({ params }: PageProps<"/courses/[courseI
   if (!found) notFound();
   const isCode = found.course.subject === "algorithms";
   const isIbp = topicId === "integration-by-parts";
+  const summary = await getSampleSummary(courseId, found.topic.name);
 
   return (
     <Shell>
@@ -25,6 +30,7 @@ export default async function WatchPage({ params }: PageProps<"/courses/[courseI
       <h1 className="mb-4 text-3xl font-semibold">{found.topic.name}</h1>
       <TopicNav courseId={courseId} topicId={topicId} active="watch" />
       <div className="grid gap-4" data-subject={isCode ? "code" : "math"}>
+        {isIbp && <WarmUp topicId={topicId} />}
         {isIbp ? (
           <LessonPlayer beats={IBP_LESSON} verified={verifyLessonExample()} />
         ) : (
@@ -50,12 +56,8 @@ export default async function WatchPage({ params }: PageProps<"/courses/[courseI
           </section>
         )}
 
-        <Placeholder title="Topic summary">
-          <p>TODO(F2.2): about 250 words from the student&apos;s own materials, a source on every sentence.</p>
-        </Placeholder>
-        <Placeholder title="Outside links">
-          <p>TODO(F3.1): 3 to 5 links from a real search of trusted open sites, each opened once to confirm it works. Never a URL from model memory.</p>
-        </Placeholder>
+        {summary && <TopicSummaryView summary={summary.summary} sources={summary.sources} />}
+        <OutsideLinks topicId={topicId} topicName={found.topic.name} courseName={found.course.name} />
       </div>
     </Shell>
   );

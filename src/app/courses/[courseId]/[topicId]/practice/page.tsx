@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { CodeWorkspace } from "@/components/editor/CodeWorkspace";
 import { PracticeWorkspace } from "@/components/pad/PracticeWorkspace";
 import { Placeholder, Shell } from "@/components/ui/Shell";
@@ -24,7 +25,9 @@ export default async function PracticePage({ params }: PageProps<"/courses/[cour
       {isCode ? (
         <CodeWorkspace sessionId={sessionId} />
       ) : topicId === "integration-by-parts" ? (
-        <PracticeWorkspace sessionId={sessionId} />
+        <Suspense fallback={<p className="text-sm text-muted">Loading the pad…</p>}>
+          <PracticeWorkspace sessionId={sessionId} />
+        </Suspense>
       ) : (
         <Placeholder title="Practice">
           <p>Practice is built for integration by parts only.</p>
