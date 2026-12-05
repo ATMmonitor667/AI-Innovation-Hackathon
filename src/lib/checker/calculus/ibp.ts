@@ -33,6 +33,8 @@ export interface IbpContext {
   dv?: string;
   du?: string;
   v?: string;
+  /** The integral still left on the latest "=" line, so a second round's u and dv can split it. */
+  remainingIntegrand?: string;
   definite?: { lower: string; upper: string };
 }
 
@@ -86,9 +88,27 @@ export function parseAssignments(latex: string): { name: "u" | "v" | "du" | "dv"
   });
 }
 
-/** Merges a line's assignments into the context, for checking the lines after it. */
+/** Splits "E \int B dx F" into the outside (with Q for the integral) and B; undefined if there's no dx. */
+function splitIntegral(body: string, variable: string): { outside: string; integrand: string } | undefined {
+  const start = body.indexOf("\\int");
+  if (start < 0) return undefined;
+  const rest = body.slice(start + 4);
+  const dx = rest.match(new RegExp(`d\\s*${variable}(?![a-zA-Z])`));
+  if (!dx || dx.index === undefined) return undefined;
+  return {
+    outside: `${body.slice(0, start)} Q ${rest.slice(dx.index + dx[0].length)}`,
+    integrand: rest.slice(0, dx.index).trim() || "1",
+  };
+}
+
+/** Merges a line's assignments (or its remaining integral) into the context, for checking the lines after it. */
 export function applyLine(ctx: IbpContext, latex: string): IbpContext {
-  if (classifyLine(latex) !== "assignment") return ctx;
+  const kind = classifyLine(latex);
+  if (kind === "continuation") {
+    const parts = splitIntegral(prepare(latex).replace(/^=\s*/, ""), ctx.variable);
+    return parts ? { ...ctx, remainingIntegrand: parts.integrand } : ctx;
+  }
+  if (kind !== "assignment") return ctx;
   const next = { ...ctx };
   for (const a of parseAssignments(latex)) {
     if (!a.value) continue;
@@ -126,14 +146,22 @@ function checkAssignment(ctx: IbpContext, latex: string): CheckResult {
   if (!f) return unsupported();
   const names = new Set(parts.map((p) => p.name));
 
-  // u times the dv integrand must give back the integrand.
+  // u times the dv integrand must give back the integrand, or the integral left from the last round.
   if ((names.has("u") || names.has("dv")) && next.u && next.dv) {
     const u = parseIn(ctx, next.u);
     const dv = parseIn(ctx, next.dv);
     if (!u || !dv) return unsupported();
-    const same = sameAs(box(["Multiply", u.json, dv.json]), f, ctx, [next.u, next.dv, ctx.integrandLatex]);
-    if (same === "unsupported") return unsupported();
-    if (!same) return result("needs-revision", "ibp_u_dv_product");
+    const product = box(["Multiply", u.json, dv.json]);
+    const outcomes = [ctx.integrandLatex, ctx.remainingIntegrand]
+      .filter((t): t is string => !!t)
+      .map((t) => {
+        const target = parseLatex(t);
+        return target ? sameAs(product, target, ctx, [next.u!, next.dv!, t]) : ("unsupported" as const);
+      });
+    if (!outcomes.includes(true)) {
+      if (outcomes.every((o) => o === "unsupported")) return unsupported();
+      return result("needs-revision", "ibp_u_dv_product");
+    }
   }
   // du must be u' dx.
   if (names.has("du") && next.u && next.du) {
@@ -169,18 +197,15 @@ function takeConstant(s: string): { body: string; hasC: boolean } {
  */
 function checkContinuation(ctx: IbpContext, latex: string): CheckResult {
   const body = prepare(latex).replace(/^=\s*/, "");
-  const start = body.indexOf("\\int");
   if (/\\int\s*_/.test(body) || /\]_|\|_/.test(body)) return unsupported(); // bounds inside a step: not checked yet
-  const rest = body.slice(start + 4);
-  const dx = rest.match(new RegExp(`d\\s*${ctx.variable}(?![a-zA-Z])`));
-  if (!dx || dx.index === undefined) return result("incomplete");
-  const integrandLatex = rest.slice(0, dx.index).trim();
-  const after = rest.slice(dx.index + dx[0].length);
-  const { body: outside } = takeConstant(`${body.slice(0, start)} Q ${after}`);
+  const parts = splitIntegral(body, ctx.variable);
+  if (!parts) return result("incomplete");
+  const integrandLatex = parts.integrand;
+  const { body: outside } = takeConstant(parts.outside);
   if (outside.includes("\\int")) return unsupported(); // more than one integral
 
   const E = parseIn(ctx, outside, ["Q"]);
-  const B = parseIn(ctx, integrandLatex || "1");
+  const B = parseIn(ctx, integrandLatex);
   const f = parseLatex(ctx.integrandLatex);
   if (!E || !B || !f) return unsupported();
 

@@ -17,6 +17,7 @@ Each pad line is one of these kinds (`classifyLine`):
 - **The leading `=` is optional** on continuation and final lines.
 - **A restated integral on the left** is ignored: `\int x e^{2x}\,dx = \tfrac12 x e^{2x} - \ldots` is checked from the `=` on.
 - **Earlier lines are context.** The pad keeps an `IbpContext` and calls `applyLine(ctx, latex)` after each line, so `du` is checked against the `u` written above it.
+- **Second round.** After an `=` line with an integral left, a new `u = …, dv = …` may split either the original integrand or that remaining integral, so `∫ x² sin x dx` can be worked in two rounds.
 
 ## Where `dx` goes
 
