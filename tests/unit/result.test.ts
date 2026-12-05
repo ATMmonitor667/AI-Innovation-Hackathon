@@ -24,6 +24,19 @@ describe("Test flow and result (F3.2, F4.1)", () => {
     expect(JSON.stringify(body)).not.toMatch(/answerLatex|"answer"/);
   });
 
+  it("serves and marks a set at the chosen level; rejects an unknown level", async () => {
+    vi.stubEnv("GEMINI_API_KEY", "");
+    const post = (body: unknown) => newTestSet(new Request("http://x/api/test-set", { method: "POST", body: JSON.stringify(body) }));
+    const hard = await (await post({ level: "hard" })).json();
+    expect(hard.level).toBe("hard");
+    expect(hard.set.questions).toHaveLength(5);
+    expect(JSON.stringify(hard)).not.toMatch(/answerLatex|"answer"/);
+    expect((await post({ level: "impossible" })).status).toBe(400);
+
+    const res = await evaluate(new Request("http://x/api/evaluate", { method: "POST", body: JSON.stringify({ seed: hard.seed, level: "hard", answers: {} }) }));
+    expect((await res.json()).score.possible).toBe(25);
+  });
+
   it("a planted sign error: Replay opens the assembly beat, Try one problem asks for that skill", async () => {
     vi.stubEnv("GEMINI_API_KEY", "");
     const set = buildTestSet(SEED);

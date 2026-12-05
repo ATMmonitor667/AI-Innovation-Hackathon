@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Tex } from "@/components/pad/Tex";
 import skills from "@/content/calc2/integration-by-parts/skills.json";
 import type { EvaluationResult } from "@/lib/evaluator/feedback";
+import { DEFAULT_TEST_LEVEL, TEST_LEVEL_INFO, type TestLevel } from "@/lib/scoring/ibp-test";
 import { NEEDS_REVIEW_BELOW, scoreOf, type TopicAttempts } from "@/lib/study/plan";
 import { resultLinks } from "@/lib/study/result-links";
 
@@ -16,11 +17,13 @@ const SKILL_NAME = new Map(skills.skills.map((s) => [s.id, s.name]));
 export function ResultView({
   evaluation,
   attempts,
+  level = DEFAULT_TEST_LEVEL,
   lines,
   onRetake,
 }: {
   evaluation: EvaluationResult;
   attempts: TopicAttempts;
+  level?: TestLevel;
   lines: Record<string, string>;
   onRetake: () => void;
 }) {
@@ -33,14 +36,14 @@ export function ResultView({
     <div className="study-enter space-y-4">
       <section aria-labelledby="result" className="study-surface p-5">
         <h2 id="result" className="text-base font-semibold">
-          Your result
+          Your result: {TEST_LEVEL_INFO[level].label} Test
         </h2>
         <p className="mt-1 text-4xl font-semibold">
           {score.earned} <span className="text-xl text-muted">of {score.possible} points ({pct}%)</span>
         </p>
         {attempts.count > 1 && (
           <p className="mt-1 text-sm text-muted">
-            First attempt: {Math.round(scoreOf(attempts.first) * 100)}%. This is attempt {attempts.count}.
+            First attempt: {Math.round(scoreOf(attempts.first) * 100)}% ({TEST_LEVEL_INFO[attempts.first.level ?? DEFAULT_TEST_LEVEL].label}). This is attempt {attempts.count}.
           </p>
         )}
         <p className="mt-4 text-base" data-testid="feedback">
@@ -64,7 +67,7 @@ export function ResultView({
             Try one problem
           </Link>
           <button type="button" onClick={onRetake} className="min-h-11 rounded-md border border-line px-4 text-sm">
-            Retake
+            Retake or change level
           </button>
         </div>
       </section>

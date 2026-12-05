@@ -14,7 +14,7 @@ import { LANGUAGES, type LanguageId } from "@/lib/i18n/languages";
  */
 
 /** Model names change often: set them in .env.local. Defaults are only a starting point. */
-export const DEFAULT_LIVE_MODEL = "gemini-live-2.5-flash-preview";
+export const DEFAULT_LIVE_MODEL = "gemini-3.8-live";
 export const DEFAULT_TEXT_MODEL = "gemini-2.5-flash";
 
 export function liveModel(): string {

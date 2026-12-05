@@ -32,7 +32,7 @@ async function TestContent({ params }: Pick<PageProps<"/courses/[courseId]/[topi
       <TopicNav courseId={courseId} topicId={topicId} active="test" />
       <div className="grid gap-4" data-subject={isCode ? "code" : "math"}>
         {topicId === "integration-by-parts" ? (
-          <TestRunner />
+          <TestRunner topicName={found.topic.name} courseName={found.course.name} />
         ) : (
           <Placeholder title="Test">
             <p>The heapsort Test isn&apos;t built yet. Practice runs the same checks; a scored, saved Test needs the code tutor (R6.1) merged first.</p>

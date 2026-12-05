@@ -116,32 +116,51 @@ function definiteTemplate(lower: number, upper: number) {
 
 type Candidate = Omit<GeneratedProblem, "id" | "mode">;
 
-function candidate(rand: () => number, template?: TemplateName): Candidate {
+/**
+ * Narrows the numbers a template may use, to set a problem's difficulty
+ * (Test levels). Each list replaces the default pool; leaving one out keeps
+ * the default, and the same random draws are made either way, so a seed gives
+ * the same problems it always did when no limits are set.
+ */
+export interface ProblemLimits {
+  /** Leading coefficient c. */
+  c?: readonly number[];
+  /** Power of x for the e^{ax}, sin and cos templates (2 means two rounds of parts). */
+  n?: readonly (1 | 2)[];
+  /** Inner coefficient a in e^{ax}, sin(ax), cos(ax). */
+  a?: readonly number[];
+  /** Power of x in xⁿ ln x. */
+  lnPower?: readonly (1 | 2 | 3)[];
+  /** Bounds for the definite template. */
+  bounds?: readonly [number, number][];
+}
+
+function candidate(rand: () => number, template?: TemplateName, limits: ProblemLimits = {}): Candidate {
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)];
   const name = template ?? pick<TemplateName>(["x^n e^ax", "x^n e^ax", "x^n sin", "x^n cos", "x^n ln x", "ln x", "definite"]);
-  const c = pick([1, 1, 1, 2, 3]);
-  const n = pick([1, 1, 2] as const);
+  const c = pick(limits.c ?? [1, 1, 1, 2, 3]);
+  const n = pick(limits.n ?? ([1, 1, 2] as const));
   switch (name) {
     case "x^n e^ax": {
-      const t = expTemplate(c, n, pick([1, 2, 3, 4, -1, -2, -3, -4]));
+      const t = expTemplate(c, n, pick(limits.a ?? [1, 2, 3, 4, -1, -2, -3, -4]));
       return { template: name, skillIds: IBP_SKILLS, latex: `\\int ${t.integrand}\\,dx`, integrandLatex: t.integrand, answerLatex: `${t.answer}+C` };
     }
     case "x^n sin": {
-      const t = sinTemplate(c, n, pick([1, 2, 3, 4]));
+      const t = sinTemplate(c, n, pick(limits.a ?? [1, 2, 3, 4]));
       return { template: name, skillIds: IBP_SKILLS, latex: `\\int ${t.integrand}\\,dx`, integrandLatex: t.integrand, answerLatex: `${t.answer}+C` };
     }
     case "x^n cos": {
-      const t = cosTemplate(c, n, pick([1, 2, 3, 4]));
+      const t = cosTemplate(c, n, pick(limits.a ?? [1, 2, 3, 4]));
       return { template: name, skillIds: IBP_SKILLS, latex: `\\int ${t.integrand}\\,dx`, integrandLatex: t.integrand, answerLatex: `${t.answer}+C` };
     }
     case "x^n ln x": {
-      const t = lnPowerTemplate(c, pick([1, 2, 3] as const));
+      const t = lnPowerTemplate(c, pick(limits.lnPower ?? ([1, 2, 3] as const)));
       return { template: name, skillIds: IBP_SKILLS, latex: `\\int ${t.integrand}\\,dx`, integrandLatex: t.integrand, answerLatex: `${t.answer}+C` };
     }
     case "ln x":
       return { template: name, skillIds: IBP_SKILLS, latex: "\\int \\ln x\\,dx", integrandLatex: "\\ln x", answerLatex: "x\\ln x-x+C" };
     case "definite": {
-      const [lower, upper] = pick(DEFINITE_BOUNDS);
+      const [lower, upper] = pick(limits.bounds ?? DEFINITE_BOUNDS);
       const t = definiteTemplate(lower, upper);
       return {
         template: name,
@@ -190,9 +209,9 @@ export class ProblemGenerator {
     this.rand = seededRandom(seed);
   }
 
-  next(options: { mode?: "practice" | "test"; skillId?: string; template?: TemplateName } = {}): GeneratedProblem {
+  next(options: { mode?: "practice" | "test"; skillId?: string; template?: TemplateName; limits?: ProblemLimits } = {}): GeneratedProblem {
     for (let attempt = 0; attempt < 200; attempt++) {
-      const c = candidate(this.rand, options.template);
+      const c = candidate(this.rand, options.template, options.limits);
       if (options.skillId && !c.skillIds.includes(options.skillId)) continue;
       if (this.seen.has(c.latex)) continue;
       if (!verifyProblem(c)) continue;
