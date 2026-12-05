@@ -127,7 +127,9 @@ describe("language switching (R5.1)", () => {
   });
 
   it("falls back to English hints when a translation is missing", () => {
-    expect(vettedHint("ibp_sign", 1, "es")).toBe(vettedHint("ibp_sign", 1, "en"));
+    // Heapsort hints are English-only; integration-by-parts hints have Spanish drafts (P5.2).
+    expect(vettedHint("heap_child_index", 1, "es")).toBe(vettedHint("heap_child_index", 1, "en"));
+    expect(vettedHint("ibp_sign", 1, "es")).not.toBe(vettedHint("ibp_sign", 1, "en"));
   });
 });
 

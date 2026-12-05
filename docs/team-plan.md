@@ -160,8 +160,8 @@ P0.1 and M0.1 produce no code.
 | --- | --- | --- | --- | --- | --- |
 | R1.1 | Rahat | Event bus and session store: typed events from `SessionEvent`, IndexedDB storage, append-only log, a dev panel listing events | R0.1 | Stub pad and tutor can publish and read events; the log survives a page reload | In review |
 | R1.2 | Rahat | Voice spike: `/api/voice/token` issues a short-lived Gemini Live token; browser connects with automatic replies off; speaks a scripted sentence only on a button press; captions both ways | R0.1 | Tutor never speaks unprompted in a 5-minute test; captions match speech | In progress |
-| P1.1 | Pritom | Line grammar and fixtures: accepted notation (e^{2x} vs exp, "u = x" lines vs "=" chains, where dx goes); expand `tests/fixtures/ibp-lines.json` to 20+ labelled lines | R0.1 | Grammar written in `src/lib/checker/calculus/README.md`; fixtures reviewed by Megabean | Not started |
-| P1.2 | Pritom | Numeric equivalence: `numericallyEqual` and `derivativeOf` with Compute Engine; random points, tolerance, skip undefined points; choose browser or SymPy | R0.1 | 10 unit tests pass, including ln x and trig cases | Not started |
+| P1.1 | Pritom | Line grammar and fixtures: accepted notation (e^{2x} vs exp, "u = x" lines vs "=" chains, where dx goes); expand `tests/fixtures/ibp-lines.json` to 20+ labelled lines | R0.1 | Grammar written in `src/lib/checker/calculus/README.md`; fixtures reviewed by Megabean | In review |
+| P1.2 | Pritom | Numeric equivalence: `numericallyEqual` and `derivativeOf` with Compute Engine; random points, tolerance, skip undefined points; choose browser or SymPy | R0.1 | 10 unit tests pass, including ln x and trig cases | In review |
 | M1.1 | Megabean | Ink canvas: ruled lines, smooth strokes, each stroke assigned to the line its middle falls on, palm rejection, undo per stroke; strokes saved in `Line.strokes` | R0.1 | Strokes on 3 lines land on the right lines, with a stylus and with a mouse | Not started |
 | M1.2 | Megabean | Recognition spike: `/api/ink/token` issues a short-lived Mathpix token; one line's strokes become LaTeX with a confidence score | M1.1, M0.1 | 10 sample lines read, with the time per line recorded | Not started |
 | F1.1 | Firdosi | Ingest: `/api/ingest` extracts PDF text with page numbers; links are marked Read, Partly read or Couldn't read, with a reason | R0.1, F0.1 | Sample packet ingested; the paywalled link shows Couldn't read and why | Not started |
@@ -239,8 +239,8 @@ Nothing in this wave depends on another lane's work. So merge the lanes that tou
 
 | ID | Owner | Ticket | Depends on | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| P2.1 | Pritom | Integration-by-parts checker: `classifyLine` and `checkIbpLine` with every reason code, built on numeric equivalence | P1.1, P1.2 | All 20+ fixtures give the expected result and reason code | Not started |
-| P2.2 | Pritom | Problem generator: templates (xⁿ e^{ax}, xⁿ sin, xⁿ cos, xⁿ ln x, ln x, definite), seeded randomness, every problem verified by the checker; Practice and Test modes | P2.1 | 50 generated problems all verify; none trivial or repeated | Not started |
+| P2.1 | Pritom | Integration-by-parts checker: `classifyLine` and `checkIbpLine` with every reason code, built on numeric equivalence | P1.1, P1.2 | All 20+ fixtures give the expected result and reason code | In review |
+| P2.2 | Pritom | Problem generator: templates (xⁿ e^{ax}, xⁿ sin, xⁿ cos, xⁿ ln x, ln x, definite), seeded randomness, every problem verified by the checker; Practice and Test modes | P2.1 | 50 generated problems all verify; none trivial or repeated | In review |
 | M2.1 | Megabean | Typed pad rows: math keyboard input, check labels (word and icon), Check this step, editing a line clears later labels, pad events published | M1.1, R1.1; interface: `checkIbpLine` | Typed lines check against the stub; stale labels clear correctly | Not started |
 | M2.2 | Megabean | Handwritten rows: each line read after a 1-second pause, reading shown beside it, confirm or fix, Type instead | M2.1, M1.2 | 4 of 5 neat stylus lines read correctly first time; any misread fixed in one tap | Not started |
 | R2.1 | Rahat | Chat tutor: gate wired to the event bus; tutor context and vetted hints produce a Gemini text reply; transcript panel; hint ladder | R1.1; interface: check results from pad and checker | Scripted session: wrong line gets one question at hint level 1; correct line gets a label only | In review |
@@ -326,8 +326,8 @@ Merge the lanes that provide something before the lanes that use it.
 | ID | Owner | Ticket | Depends on | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
 | R3.1 | Rahat | Voice tutor: one Live session per Practice; replies only when the gate allows; audio stops when the student writes, types or talks; captions; mic status; Text mode fallback and one reconnect | R1.2, R2.1 | Real mic: no speech while writing; audio stops as soon as the student cuts in; Text mode works with the mic blocked | In progress |
-| P3.1 | Pritom | Vetted hints: three levels for every integration-by-parts reason code, in English | P2.1 | Every reason code has 3 levels; no level 1 or 2 hint contains the answer | Not started |
-| P3.2 | Pritom | Test sets and scoring: 4-question sets including a "which method?" question; rubric items per skill, tied to check results; scoring function | P2.2 | 3 hand-marked sample answer sheets score the same as the function | Not started |
+| P3.1 | Pritom | Vetted hints: three levels for every integration-by-parts reason code, in English | P2.1 | Every reason code has 3 levels; no level 1 or 2 hint contains the answer | In review |
+| P3.2 | Pritom | Test sets and scoring: 4-question sets including a "which method?" question; rubric items per skill, tied to check results; scoring function | P2.2 | 3 hand-marked sample answer sheets score the same as the function | In review |
 | M3.1 | Megabean | Lesson player: 6 beats from `lesson.json` with colour-coded u and dv, the moving minus sign, captions, narration, pause, replay and step; the example is verified by the checker first | P2.1 | Full lesson plays; each beat has a skill ID and its own link | Not started |
 | M3.2 | Megabean | Pad hardening: tall expressions, insert a line, scratch margin, mouse users offered typing, phones open in typed mode; 30-line handwriting set from 3 writers | M2.2 | Handwriting results recorded; definite-integral limits stay on their own line | Not started |
 | F3.1 | Firdosi | Outside links: real search limited to trusted open sites; each link opened once to confirm; title, site, type, length, one-line reason, date checked | F1.2 | 3 to 5 working links for integration by parts; none typed from model memory | Not started |
@@ -400,8 +400,8 @@ Merge the lanes that provide something before the lanes that use it.
 
 | ID | Owner | Ticket | Depends on | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| P4.1 | Pritom | Evaluator: a model writes the one-sentence fix from checked rubric results, pointing to the student's lines; it cannot change scores; each skill maps to its lesson beat | P3.2, M3.1 | On 5 sample attempts the sentence names the missed skill correctly, and scores are unchanged | Not started |
-| P4.2 | Pritom | Evaluation harness and evidence (moved from Rahat's lane): 10 scripted student-bot sessions replayed through the gate and tutor, a leak check on every reply, all fixtures, and a plain-chatbot comparison; one-command report | P3.1, R3.1 | Target under 1 unwanted interruption per session; results table in `docs/evidence.md` | Not started |
+| P4.1 | Pritom | Evaluator: a model writes the one-sentence fix from checked rubric results, pointing to the student's lines; it cannot change scores; each skill maps to its lesson beat | P3.2, M3.1 | On 5 sample attempts the sentence names the missed skill correctly, and scores are unchanged | In progress |
+| P4.2 | Pritom | Evaluation harness and evidence (moved from Rahat's lane): 10 scripted student-bot sessions replayed through the gate and tutor, a leak check on every reply, all fixtures, and a plain-chatbot comparison; one-command report | P3.1, R3.1 | Target under 1 unwanted interruption per session; results table in `docs/evidence.md` | In progress |
 | M4.1 | Megabean | Watch page: lesson, topic summary and outside links together; a link to each beat for Replay | M3.1, F2.2, F3.1 | The Replay link for `apply-sign` opens the assembly beat | Not started |
 | M4.2 | Megabean | Accessibility: keyboard-only typed mode, screen reader announces each check result once, 44 px touch targets, reduced motion respected | M3.2 | A full Practice problem can be done with the keyboard only | Not started |
 | F4.1 | Firdosi | Result screen: score, breakdown by skill, one-sentence fix, Replay that step, Try one problem, Retake | F3.2, P3.2, M3.1; interface: feedback from P4.1 | Each button lands in the right place for a planted sign error | Not started |
@@ -472,8 +472,8 @@ Merge the lanes that provide something before the lanes that use it.
 
 | ID | Owner | Ticket | Depends on | Done when | Status |
 | --- | --- | --- | --- | --- | --- |
-| P5.1 | Pritom | Heapsort checks: targeted tests (each confirmed against a known buggy version), random tests against a reference sort, growth from comparison counts, rule checks | Wave 4 go | Each targeted test fails only on its own buggy version | Not started |
-| P5.2 | Pritom | Spanish and French: translate hints and screen text; native speakers review; math notation untouched | P3.1 | Native speakers approve 5 hints in each language | Not started |
+| P5.1 | Pritom | Heapsort checks: targeted tests (each confirmed against a known buggy version), random tests against a reference sort, growth from comparison counts, rule checks | Wave 4 go | Each targeted test fails only on its own buggy version | In review |
+| P5.2 | Pritom | Spanish and French: translate hints and screen text; native speakers review; math notation untouched | P3.1 | Native speakers approve 5 hints in each language | In progress |
 | M5.1 | Megabean | Code sandbox and editor: Pyodide in a web worker with a hard time limit; editor ported from Master Leeter; Run tests panel with plain-language failures | Wave 4 go | An infinite loop is stopped without freezing the tab | Not started |
 | M5.2 | Megabean | Heap tracer: a traced run drives the heap animation for the lesson and for "your heap vs. the correct heap" | M5.1, M3.1 | A planted child-index bug shows the first step where the heaps differ | Not started |
 | R5.1 | Rahat | Language switching: language instruction, reconnect with a summary if the reply comes back in the wrong language, captions in each language | R3.1; interface: translated hints from P5.2 | English → Spanish → French → English mid-problem with no lost work | In progress |
@@ -549,7 +549,7 @@ Merge the lanes that provide something before the lanes that use it.
 | --- | --- | --- | --- | --- | --- |
 | R6.1 | Rahat | Code tutor: typing counts as busy; a failing test's reason code goes to the gate; heapsort hints | R4.1, P5.1, M5.1, M5.2 | The tutor asks about the missing right child after a failing test. If not passing by the freeze, the flag stays off | In progress |
 | R6.2 | Rahat | Release: freeze, final merge, tag `v1.0`, deploy, full run on the demo laptop and tablet in a fresh browser | All other Wave 6 code | The demo script passes twice on the deployed site | In progress |
-| P6.1 | Pritom | Evidence and README: evaluation results, reused components disclosed, limits, setup steps | P4.2, P5.1 | README reviewed by one teammate | Not started |
+| P6.1 | Pritom | Evidence and README: evaluation results, reused components disclosed, limits, setup steps | P4.2, P5.1 | README reviewed by one teammate | In progress |
 | M6.1 | Megabean | Demo setup and backup recording: devices ready; a clearly labelled recording of an earlier successful run | R6.2 (can rehearse on the `wave-4` tag first) | Recording plays with captions; devices charged and tested on the venue network | Not started |
 | F6.1 | Firdosi | Pitch and submission: deck updated to match what actually works; 3 rehearsals of the demo script; submission checklist | Wave 5 merge | Final links open in a fresh browser with the organizers' permissions | Not started |
 

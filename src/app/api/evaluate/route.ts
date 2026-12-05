@@ -1,4 +1,62 @@
-// TODO: /api/evaluate. See docs/course-cram-plan.md (Architecture) for what this route does.
-export async function POST() {
-  return Response.json({ error: "not_implemented", route: "/api/evaluate" }, { status: 501 });
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+import { textModel } from "@/lib/tutor/live-config";
+import { buildTestSet, scoreTest } from "@/lib/scoring/ibp-test";
+import {
+  FEEDBACK_JSON_SCHEMA,
+  acceptModelFeedback,
+  evaluatorPrompt,
+  fallbackFeedback,
+  feedbackFacts,
+  type EvaluationResult,
+} from "@/lib/evaluator/feedback";
+
+/**
+ * POST /api/evaluate  { seed, answers }  →  { score, feedback }
+ *
+ * Scores a submitted Test (P4.1). The set is rebuilt from its seed on the
+ * server, so answers never travel to the browser. The checker scores every
+ * rubric item first; only then is a model asked to phrase one sentence from
+ * those results, and nothing it returns can change the score. Without a key,
+ * or if the model's sentence fails validation, a fixed sentence is used.
+ */
+const Answer = z.union([
+  z.object({ lines: z.array(z.object({ id: z.string().max(64), latex: z.string().max(500) })).max(40) }),
+  z.object({ method: z.enum(["integration-by-parts", "u-substitution"]) }),
+]);
+const Body = z.object({
+  seed: z.number().int().nonnegative(),
+  answers: z.record(z.string().max(64), Answer),
+});
+
+export async function POST(request: Request) {
+  const parsed = Body.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "bad_request" }, { status: 400 });
+  const { seed, answers } = parsed.data;
+
+  const set = buildTestSet(seed);
+  const score = scoreTest(set, answers);
+  const facts = feedbackFacts(set, answers, score);
+  let feedback = fallbackFeedback(facts);
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (apiKey && facts.focusSkill) {
+    try {
+      const ai = new GoogleGenAI({ apiKey });
+      const response = await ai.models.generateContent({
+        model: textModel(),
+        contents: [{ role: "user", parts: [{ text: evaluatorPrompt(facts) }] }],
+        config: { temperature: 0.2, responseMimeType: "application/json", responseJsonSchema: FEEDBACK_JSON_SCHEMA },
+      });
+      feedback = acceptModelFeedback(JSON.parse(response.text ?? ""), facts);
+    } catch (err) {
+      console.error("[evaluate]", err);
+    }
+  }
+
+  const result: EvaluationResult = {
+    score: { earned: score.earned, possible: score.possible, bySkill: score.bySkill, items: score.items },
+    feedback,
+  };
+  return Response.json(result);
 }
