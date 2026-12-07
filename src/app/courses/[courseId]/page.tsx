@@ -18,7 +18,7 @@ export default async function CourseMapPage({ params }: PageProps<"/courses/[cou
   return (
     <Shell wide>
       <h1 className="mb-1 text-3xl font-semibold">{course.name}</h1>
-      <p className="mb-6 text-sm text-muted">Course map. Drag or use the arrows to reorder topics; rename them; mark what isn&apos;t on your exam.</p>
+      <p className="mb-6 text-sm text-muted">Course map. Tap a building to open its topic; switch to List to drag topics into order. Rename topics and mark what isn&apos;t on your exam in either view.</p>
       <CourseMapView
         base={course}
         links={links}

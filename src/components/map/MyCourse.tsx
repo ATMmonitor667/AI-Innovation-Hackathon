@@ -32,7 +32,7 @@ export function MyCourse() {
   return (
     <>
       <h1 className="mb-1 text-3xl font-semibold">{course.name}</h1>
-      <p className="mb-6 text-sm text-muted">Your course map. Drag or use the arrows to reorder; rename topics; mark what isn&apos;t on your exam.</p>
+      <p className="mb-6 text-sm text-muted">Your course map. Tap a building to open its topic; switch to List to drag topics into order. Rename topics and mark what isn&apos;t on your exam in either view.</p>
       <CourseMapView base={course} note={NOTES[mode] ?? NOTES.model} />
     </>
   );

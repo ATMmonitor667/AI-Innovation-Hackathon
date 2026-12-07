@@ -49,3 +49,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .lesson-motion .minus, .lesson-motion .lesson-frame { animation: none; }
 }
+
+/* Campus course map: the dotted path into the recommended building flows toward it. Off under reduced motion. */
+@keyframes campus-flow {
+  to { stroke-dashoffset: -23; }
+}
+.campus-flow { animation: campus-flow 1.4s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .campus-flow { animation: none; }
+}
